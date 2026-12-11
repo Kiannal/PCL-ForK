@@ -5,3 +5,5 @@ packages/
 *.user
 *.suo
 *.log
+*_wpftmp.vbproj
+*.wpftmp.*
