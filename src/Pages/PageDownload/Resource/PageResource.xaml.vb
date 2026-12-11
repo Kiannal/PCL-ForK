@@ -4,6 +4,7 @@ Imports System.Windows.Markup
 Public Class PageResource
 
     Private PclOnlyMode As Boolean = False
+    Private PclLoadStartedAt As Date = Date.MinValue
     ''' <summary>
     ''' 强制只读 PCL 资源通道，不发起在线搜索。
     ''' </summary>
@@ -404,7 +405,29 @@ Public Class PageResource
             End Sub, "加载 PCL 资源")
     End Sub
 
+    ''' <summary>
+    ''' 收起加载卡片；若刚显示不到 350ms，则等一会儿再收，避免一闪而过。
+    ''' </summary>
+    Private Sub HidePclLoad()
+        Dim Elapsed As Double = (Date.Now - PclLoadStartedAt).TotalMilliseconds
+        Dim Delay As Integer = CInt(Math.Max(0, 350 - Elapsed))
+        If Delay <= 0 Then
+            PanLoad.Visibility = Visibility.Collapsed
+            PanLoad.Opacity = 0
+            Return
+        End If
+        Dim Timer As New System.Windows.Threading.DispatcherTimer With {.Interval = New TimeSpan(0, 0, 0, 0, Delay)}
+        AddHandler Timer.Tick,
+            Sub(Sender2 As Object, E2 As EventArgs)
+                Timer.Stop()
+                PanLoad.Visibility = Visibility.Collapsed
+                PanLoad.Opacity = 0
+            End Sub
+        Timer.Start()
+    End Sub
+
     Private Sub RenderPclList(Raw As String, Key As String, Force As Boolean)
+        HidePclLoad()
         Try
             Dim Items As System.Text.RegularExpressions.MatchCollection =
                 System.Text.RegularExpressions.Regex.Matches(Raw, "\{[^{}]*?""source"":""PCL-ForK""[^{}]*?\}")
@@ -422,10 +445,10 @@ Public Class PageResource
                 Dim ItemDesc As String = PclJsonField(S, "desc")
                 Dim ItemUrl As String = PclJsonField(S, "url").Replace("\/", "/")
                 Dim ItemSize As String = PclJsonField(S, "size")
-                Dim InfoText As String = "来源 PCL-ForK"
+                Dim InfoText As String = ""
                 Dim SizeNum As Long = 0
-                If Long.TryParse(ItemSize, SizeNum) AndAlso SizeNum > 0 Then InfoText &= " · " & (SizeNum / 1024.0 / 1024.0).ToString("0.0") & " MB"
-                If ItemDesc.Length > 0 Then InfoText &= " · " & ItemDesc
+                If Long.TryParse(ItemSize, SizeNum) AndAlso SizeNum > 0 Then InfoText &= (SizeNum / 1024.0 / 1024.0).ToString("0.0") & " MB"
+                If ItemDesc.Length > 0 Then InfoText &= If(InfoText = "", "", " · ") & ItemDesc
                 Dim TagList As New List(Of String)
                 If ItemDesc.Length > 0 Then
                     For Each Seg In ItemDesc.Split("·"c)
@@ -461,7 +484,7 @@ Public Class PageResource
                 Dim IDesc As String = ItemDesc
                 AddHandler Row.Click, Sub(Sender2, E2)
                                          Try
-                                             Dim Frm As New FrmMapPreview(INm, CUrl, "来源 PCL-ForK · " & IDesc, IU, Key, IExt, Sub() DownloadPclItem(IU, Key, INm))
+                                             Dim Frm As New FrmMapPreview(INm, CUrl, IDesc, IU, Key, IExt, Sub() DownloadPclItem(IU, Key, INm))
                                              If FrmMain IsNot Nothing Then Frm.Owner = FrmMain
                                              Frm.ShowDialog()
                                          Catch ex As Exception
@@ -475,6 +498,8 @@ Public Class PageResource
             WarmupPreviewWindow()
         Catch Ex As Exception
             Logger.Warn(Ex, "[PCL-ForK] 渲染上传列表失败")
+            PanLoad.Visibility = Visibility.Collapsed
+            PanLoad.Opacity = 0
             PanPclUploads.Visibility = Visibility.Visible
             PanPclList.Children.Clear()
             PanPclList.Children.Add(New TextBlock() With {.Text = "读取失败：" & Ex.Message, .FontSize = 12, .TextWrapping = TextWrapping.Wrap, .Opacity = 0.7})
@@ -606,8 +631,13 @@ If Url.Length = 0 Then
         PanContent.MaxHeight = 0
         PanContent.Height = 0
         PanContent.Opacity = 0
-        PanLoad.Visibility = Visibility.Collapsed
-        PanLoad.Opacity = 0
+        '加载时显示统一的取稿动画卡片，加载完成后由 RenderPclList 收起
+        PanLoad.Visibility = Visibility.Visible
+        PanLoad.Opacity = 1
+        Load.Visibility = Visibility.Visible
+        Load.ShowProgress = True
+        Load.Text = $"正在获取{PclTypeName()}列表"
+        PclLoadStartedAt = Date.Now
         If ComboSearchSource.Items.Count > 3 Then ComboSearchSource.SelectedIndex = 3
         LoadPclUploads(True)
     End Sub

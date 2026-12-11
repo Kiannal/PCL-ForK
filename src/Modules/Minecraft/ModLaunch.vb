@@ -2326,6 +2326,19 @@ IgnoreCustomSkin:
         Loader.Output = GameProcess
         McLaunchProcess = GameProcess
 
+        '生涯统计：记下开始时间，等进程退出后累加时长
+        ModStats.RecordLaunchStart(McInstanceSelected)
+        RunInNewThread(
+            Sub()
+                Try
+                    GameProcess.WaitForExit()
+                    ModStats.RecordLaunchEnd()
+                    ModStats.Save()
+                Catch ex As Exception
+                    Logger.Warn(ex, "记录游玩时长失败")
+                End Try
+            End Sub, "Playtime Record")
+
         '进程优先级处理
         Try
             GameProcess.PriorityBoostEnabled = True

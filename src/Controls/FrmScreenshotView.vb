@@ -6,7 +6,7 @@ Public Class FrmScreenshotView
         Width = 960
         Height = 640
         WindowStartupLocation = WindowStartupLocation.CenterScreen
-        Background = New SolidColorBrush(Color.FromRgb(20, 20, 24))
+        Background = ThemeSurfaceBrush()
         Dim Grid As New Grid
         Dim Img As New Image With {.Stretch = Stretch.Uniform, .Margin = New Thickness(10)}
         Try

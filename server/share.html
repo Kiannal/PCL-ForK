@@ -1,0 +1,351 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>瀹炰緥鍒嗕韩 路 PCL-ForK</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+*{margin:0}
+img,svg{display:block;max-width:100%}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+a{color:inherit;text-decoration:none}
+:root{
+  --n-0:#fff;--n-50:#faf9f5;--n-100:#f5f4ed;--n-150:#efede6;--n-200:#e8e6dc;
+  --n-300:#d6d4c9;--n-400:#b0aea5;--n-500:#87867f;--n-600:#6b6a64;--n-700:#4d4c48;
+  --n-800:#2e2d2a;--n-900:#1f1e1d;--n-950:#141413;
+  --accent:#4d6bfe;--accent-hover:#3e56e0;--accent-soft:rgba(77,107,254,.12);--accent-ink:#fff;
+  --ok:#3f7d4e;--warn:#b5762a;--err:#b53333;
+  --bg:var(--n-50);--surface:var(--n-0);--surface-2:var(--n-100);
+  --text:var(--n-950);--text-2:var(--n-600);--text-3:var(--n-500);
+  --line:var(--n-200);--line-soft:var(--n-150);
+  --font-sans:"Inter","Noto Sans SC",system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --fs-xs:.75rem;--fs-sm:.875rem;--fs-base:1rem;--fs-md:1.125rem;--fs-lg:1.375rem;--fs-xl:1.75rem;--fs-2xl:2.25rem;
+  --lh-body:1.65;--lh-snug:1.3;--lh-tight:1.15;
+  --r-xs:4px;--r-sm:6px;--r-md:8px;--r-lg:12px;--r-pill:999px;
+  --sh-1:0 1px 2px rgba(20,20,19,.04),0 1px 3px rgba(20,20,19,.06);
+  --sh-2:0 1px 3px rgba(20,20,19,.05),0 6px 16px rgba(20,20,19,.07);
+  --ring:0 0 0 1px rgba(20,20,19,.08);
+  --t-1:100ms;--t-2:180ms;--t-3:240ms;--t-4:340ms;
+  --ease-out:cubic-bezier(.16,1,.3,1);--ease-in:cubic-bezier(.4,0,1,1);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:var(--n-950);--surface:var(--n-900);--surface-2:#1a1918;
+    --text:#edebe4;--text-2:#a8a69c;--text-3:#8b8980;--line:#30302e;--line-soft:#262624;
+    --accent:#7b8fff;--accent-hover:#92a3ff;--accent-soft:rgba(123,143,255,.16);--accent-ink:#141413;
+    --ok:#8fb377;--warn:#d08c4a;--err:#e06a60;
+    --sh-1:0 1px 2px rgba(0,0,0,.3);
+    --sh-2:0 1px 3px rgba(0,0,0,.32),0 6px 16px rgba(0,0,0,.28);
+    --ring:0 0 0 1px rgba(250,249,245,.10);
+  }
+}
+body{
+  min-height:100vh;background:var(--bg);color:var(--text);
+  font-family:var(--font-sans);font-size:var(--fs-base);line-height:var(--lh-body);
+  -webkit-font-smoothing:antialiased;padding:0 0 64px;
+}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-xs)}
+::selection{background:var(--accent-soft)}
+.wrap{max-width:820px;margin:0 auto;padding:0 24px}
+header.top{border-bottom:1px solid var(--line-soft);background:var(--surface)}
+header.top .wrap{display:flex;align-items:center;gap:12px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.02em}
+.brand svg{width:22px;height:22px;stroke:var(--accent)}
+.top .right{margin-left:auto;font-size:var(--fs-sm);color:var(--text-3)}
+main{padding-top:32px}
+h1{font-size:var(--fs-2xl);line-height:var(--lh-tight);letter-spacing:-.02em;font-weight:600}
+.lead{color:var(--text-2);margin-top:8px;max-width:68ch}
+.card{background:var(--surface);border:1px solid var(--line-soft);border-radius:var(--r-lg);padding:24px;box-shadow:var(--sh-2)}
+.card + .card{margin-top:24px}
+.card h2{font-size:var(--fs-md);font-weight:600;letter-spacing:-.01em}
+.codebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px}
+.code{
+  font-family:var(--font-mono);font-size:var(--fs-lg);letter-spacing:.16em;
+  padding:8px 12px;border-radius:var(--r-md);background:var(--surface-2);color:var(--text);
+}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;
+  border-radius:var(--r-md);font-size:var(--fs-sm);font-weight:500;border:1px solid transparent;
+  transition:background-color var(--t-1) var(--ease-out),box-shadow var(--t-1) var(--ease-out),
+             color var(--t-1) var(--ease-out),transform 90ms var(--ease-out);
+}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--accent);color:var(--accent-ink)}
+.btn-primary:hover{background:var(--accent-hover)}
+.btn-secondary{background:var(--surface);color:var(--text);box-shadow:var(--ring)}
+.btn-secondary:hover{background:var(--surface-2)}
+.btn:disabled{opacity:.45;pointer-events:none}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:20px}
+.meta div span{display:block;font-size:var(--fs-xs);color:var(--text-3);letter-spacing:.04em}
+.meta div strong{font-size:var(--fs-base);font-weight:500;color:var(--text)}
+.badge{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:var(--r-pill);
+  background:var(--surface-2);color:var(--text-2);font-size:var(--fs-xs);font-weight:500;letter-spacing:.04em}
+.badge-accent{background:var(--accent-soft);color:var(--accent)}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+table{width:100%;border-collapse:collapse;font-size:var(--fs-sm);margin-top:12px}
+th,td{padding:10px 12px;text-align:left}
+thead th{font-size:var(--fs-xs);font-weight:500;color:var(--text-3);letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid var(--line)}
+tbody tr + tr td{border-top:1px solid var(--line-soft)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td.name{font-family:var(--font-mono);font-size:var(--fs-xs);word-break:break-all}
+.tag{font-size:var(--fs-xs);color:var(--text-3)}
+.tag-ok{color:var(--ok)}
+.tag-warn{color:var(--warn)}
+.steps{counter-reset:s;margin-top:16px;display:grid;gap:12px}
+.steps li{list-style:none;position:relative;padding-left:32px;color:var(--text-2)}
+.steps li::before{
+  counter-increment:s;content:counter(s);position:absolute;left:0;top:2px;
+  width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+  font-size:var(--fs-xs);font-weight:600;display:grid;place-items:center;
+}
+.empty{display:grid;place-items:center;gap:12px;padding:64px 16px;text-align:center;color:var(--text-3);
+  border:1px dashed var(--line);border-radius:var(--r-lg)}
+.empty svg{width:32px;height:32px;stroke:var(--text-3)}
+.skeleton{height:16px;border-radius:var(--r-sm);background:var(--surface-2);position:relative;overflow:hidden}
+.skeleton::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);
+  animation:shimmer 1.4s linear infinite}
+@keyframes shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.enter{animation:fadeup var(--t-4) var(--ease-out) both}
+@keyframes fadeup{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+footer{margin-top:40px;font-size:var(--fs-xs);color:var(--text-3);text-align:center}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms !important;transition-duration:.01ms !important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5"/><path d="M12 12v9"/><path d="M12 12L4 7.5"/>
+      </svg>
+      PCL-ForK
+    </div>
+    <div class="right">瀹炰緥鍒嗕韩</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>娓告垙瀹炰緥鍒嗕韩</h1>
+  <p class="lead">杩欎釜椤甸潰灞曠ず鍒汉鍒嗕韩缁欎綘鐨?Minecraft 瀹炰緥娓呭崟銆傛妸閭€璇风爜澶嶅埗鍒板惎鍔ㄥ櫒閲岋紝灏辫兘鐩存帴閲嶅缓锛屼笉闇€瑕侀噸鏂颁笂浼犳父鎴忔枃浠躲€?/p>
+
+  <section id="app" class="card enter" aria-live="polite" style="margin-top:24px">
+    <div id="state-loading">
+      <div class="skeleton" style="width:40%"></div>
+      <div class="skeleton" style="width:70%;margin-top:12px"></div>
+      <div class="skeleton" style="width:55%;margin-top:12px"></div>
+    </div>
+    <div id="state-error" hidden></div>
+    <div id="state-content" hidden>
+      <div style="display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap">
+        <h2 id="pack-name">瀹炰緥</h2>
+        <span class="badge badge-accent" id="pack-writable">鍙</span>
+      </div>
+      <div class="meta">
+        <div><span>Minecraft</span><strong id="pack-mc">-</strong></div>
+        <div><span>鍔犺浇鍣?/span><strong id="pack-loader">-</strong></div>
+        <div><span>Mod 鏁伴噺</span><strong id="pack-modcount">0</strong></div>
+        <div><span>鏈夋晥鏈?/span><strong id="pack-expire">姘镐箙</strong></div>
+      </div>
+      <div class="codebar">
+        <span class="code" id="pack-code">--------</span>
+        <button class="btn btn-primary" id="btn-copy" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="11" height="11" rx="2"/><path d="M6 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1"/>
+          </svg>
+          <span id="btn-copy-text">澶嶅埗閭€璇风爜</span>
+        </button>
+        <button class="btn btn-secondary" id="btn-claim" type="button">鍦ㄥ惎鍔ㄥ櫒閲屾墦寮€</button>
+      </div>
+      <p class="tag" style="margin-top:8px" id="copy-hint">澶嶅埗鍚庢墦寮€ PCL-ForK锛岃繘鍏ヤ换涓€鐗堟湰鐨勩€屽疄渚嬪垎浜€嶉〉闈紝绮樿创閭€璇风爜骞剁偣銆岃鍙栧苟閲嶅缓銆嶃€?/p>
+    </div>
+  </section>
+
+  <section id="files" class="card" hidden>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <h2>娓呭崟鍐呭</h2>
+      <span class="tag" id="files-summary"></span>
+    </div>
+    <table>
+      <thead>
+        <tr><th>鏂囦欢</th><th class="num">澶у皬</th><th>鏉ユ簮</th></tr>
+      </thead>
+      <tbody id="files-body"></tbody>
+    </table>
+  </section>
+
+  <section class="card" id="howto">
+    <h2>鎬庝箞鐢?/h2>
+    <ol class="steps">
+      <li>澶嶅埗涓婇潰鐨勯個璇风爜锛屾垨鑰呯洿鎺ョ偣銆屽湪鍚姩鍣ㄩ噷鎵撳紑銆嶃€?/li>
+      <li>鍦?PCL-ForK 閲屼换閫変竴涓増鏈紝杩涘叆宸︿晶銆屽疄渚嬪垎浜€嶃€?/li>
+      <li>鎶婇個璇风爜绮樺埌銆屾帴鏀跺垎浜€嶇殑杈撳叆妗嗭紝鐐广€岃鍙栧苟閲嶅缓銆嶏紝娓呭崟閲岀殑 Mod 浼氳嚜鍔ㄤ笅杞藉畨瑁呫€?/li>
+      <li>娓呭崟閲屾爣璁颁负銆岄渶鑷琛ラ綈銆嶇殑鏂囦欢娌℃湁鍏紑涓嬭浇鍦板潃锛屾寜鎻愮ず浠庢暣鍚堝寘鏉ユ簮鎵嬪姩鏀捐繘 mods 鏂囦欢澶瑰嵆鍙€?/li>
+    </ol>
+  </section>
+
+  <footer>PCL-ForK 路 鍒嗕韩鍔熻兘涓嶆墭绠℃父鎴忔枃浠讹紝鍙褰曟竻鍗曚笌鍏紑涓嬭浇鍦板潃</footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var API = "http://189.105.65.219:8899/share.php";
+  var params = new URLSearchParams(location.search);
+  var code = (params.get("c") || "").trim().toUpperCase();
+
+  var elLoading = document.getElementById("state-loading");
+  var elError = document.getElementById("state-error");
+  var elContent = document.getElementById("state-content");
+  var elFiles = document.getElementById("files");
+  var elFilesBody = document.getElementById("files-body");
+  var elFilesSummary = document.getElementById("files-summary");
+  var elCopy = document.getElementById("btn-copy");
+  var elCopyText = document.getElementById("btn-copy-text");
+
+  function fmtSize(bytes) {
+    var n = Number(bytes) || 0;
+    if (n < 1024) return n + " B";
+    if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
+    return (n / 1048576).toFixed(1) + " MB";
+  }
+
+  function fmtDate(text) {
+    if (!text) return "姘镐箙";
+    var d = new Date(text);
+    if (isNaN(d.getTime())) return "姘镐箙";
+    var pad = function (v) { return v < 10 ? "0" + v : "" + v; };
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+           " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  function showError(title, detail) {
+    elLoading.hidden = true;
+    elContent.hidden = true;
+    elFiles.hidden = true;
+    elError.hidden = false;
+    elError.innerHTML = "";
+    var box = document.createElement("div");
+    box.className = "empty";
+    box.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+      '<circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>';
+    var h = document.createElement("strong");
+    h.textContent = title;
+    var p = document.createElement("p");
+    p.textContent = detail;
+    box.appendChild(h);
+    box.appendChild(p);
+    elError.appendChild(box);
+  }
+
+  function renderRows(list, label) {
+    (list || []).forEach(function (item) {
+      var tr = document.createElement("tr");
+      var tdName = document.createElement("td");
+      tdName.className = "name";
+      tdName.textContent = item.file || "(鏈懡鍚?";
+      var tdSize = document.createElement("td");
+      tdSize.className = "num";
+      tdSize.textContent = fmtSize(item.size);
+      var tdSrc = document.createElement("td");
+      tdSrc.className = "tag " + (item.url ? "tag-ok" : "tag-warn");
+      tdSrc.textContent = item.url ? "鍙洿鎺ヤ笅杞? : "闇€鑷琛ラ綈";
+      tr.appendChild(tdName);
+      tr.appendChild(tdSize);
+      tr.appendChild(tdSrc);
+      elFilesBody.appendChild(tr);
+    });
+  }
+
+  function render(payload) {
+    var pack = payload.pack || {};
+    var mods = pack.mods || [];
+    var packs = pack.resourcepacks || [];
+    var shaders = pack.shaderpacks || [];
+
+    elLoading.hidden = true;
+    elError.hidden = true;
+    elContent.hidden = false;
+
+    document.getElementById("pack-name").textContent = pack.name || "鍒嗕韩鐨勫疄渚?;
+    var writable = document.getElementById("pack-writable");
+    writable.textContent = payload.writable ? "鍙慨鏀? : "鍙";
+    document.getElementById("pack-mc").textContent = pack.minecraft || "-";
+    var loader = pack.loader || "";
+    if (loader === "Vanilla") loader = "鍘熺増";
+    if (pack.loaderVersion) loader += " " + pack.loaderVersion;
+    document.getElementById("pack-loader").textContent = loader || "鍘熺増";
+    document.getElementById("pack-modcount").textContent = mods.length + " 涓?;
+    document.getElementById("pack-expire").textContent = fmtDate(payload.expireAt);
+    document.getElementById("pack-code").textContent = code;
+
+    if (mods.length + packs.length + shaders.length > 0) {
+      elFiles.hidden = false;
+      elFilesBody.innerHTML = "";
+      renderRows(mods, "Mod");
+      renderRows(packs, "璧勬簮鍖?);
+      renderRows(shaders, "鍏夊奖鍖?);
+      var downloadable = mods.filter(function (m) { return !!m.url; }).length;
+      elFilesSummary.textContent = "Mod " + mods.length + " 涓紝鍏朵腑 " + downloadable +
+        " 涓彲鐩存帴涓嬭浇锛涜祫婧愬寘 " + packs.length + " 涓紝鍏夊奖鍖?" + shaders.length + " 涓?;
+    }
+
+    document.title = (pack.name || "瀹炰緥鍒嗕韩") + " 路 PCL-ForK";
+  }
+
+  function fail(msg) {
+    showError("璇讳笉鍒拌繖浠藉垎浜?, msg || "閭€璇风爜鍙兘宸茶繃鏈燂紝鎴栬€呴摼鎺ヤ笉瀹屾暣銆?);
+  }
+
+  elCopy.addEventListener("click", function () {
+    var text = code;
+    var done = function () {
+      elCopyText.textContent = "宸插鍒?;
+      setTimeout(function () { elCopyText.textContent = "澶嶅埗閭€璇风爜"; }, 1800);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fail("娴忚鍣ㄦ嫆缁濅簡澶嶅埗锛岃鎵嬪姩閫変腑閭€璇风爜"); });
+    } else {
+      var input = document.createElement("textarea");
+      input.value = text;
+      document.body.appendChild(input);
+      input.select();
+      try { document.execCommand("copy"); done(); } catch (e) { fail("娴忚鍣ㄦ嫆缁濅簡澶嶅埗锛岃鎵嬪姩閫変腑閭€璇风爜"); }
+      document.body.removeChild(input);
+    }
+  });
+
+  document.getElementById("btn-claim").addEventListener("click", function () {
+    var a = document.createElement("a");
+    a.href = "pclfork://share?code=" + encodeURIComponent(code);
+    a.click();
+    elCopyText.textContent = "宸插皾璇曞敜璧峰惎鍔ㄥ櫒";
+  });
+
+  if (!code) {
+    fail("閾炬帴閲屾病鏈夐個璇风爜銆傚畬鏁寸殑鍒嗕韩閾炬帴褰㈠ pcl-fork.xin/share.html?c=ABCD2345銆?);
+    return;
+  }
+
+  var controller = new AbortController();
+  var timer = setTimeout(function () { controller.abort(); }, 15000);
+  fetch(API + "?action=get&code=" + encodeURIComponent(code), { signal: controller.signal, cache: "no-store" })
+    .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
+    .then(function (result) {
+      clearTimeout(timer);
+      if (!result.body || !result.body.ok) {
+        fail((result.body && result.body.msg) || "閭€璇风爜涓嶅瓨鍦ㄦ垨宸茶娓呯悊銆?);
+        return;
+      }
+      render(result.body);
+    })
+    .catch(function (err) {
+      clearTimeout(timer);
+      fail(err && err.name === "AbortError" ? "璇锋眰瓒呮椂锛屾鏌ョ綉缁滃悗鍒锋柊椤甸潰閲嶈瘯銆? : "缃戠粶璇锋眰澶辫触锛岀◢鍚庡埛鏂伴〉闈㈤噸璇曘€?);
+    });
+})();
+</script>
+</body>
+</html>

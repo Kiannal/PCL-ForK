@@ -1415,7 +1415,16 @@ Public Function DlClientListGet(Id As String)
     End Function
 
     'Mod 下载源
-    Public Function DlSourceModGet(Original As String) As String
+    ''' <summary>
+''' 把资源文件地址换成自建中转，未支持的域名原样返回。
+''' </summary>
+Public Function DlSourceRelay(Original As String) As String
+    If String.IsNullOrWhiteSpace(Original) Then Return ""
+    If Not (Original.ContainsIgnoreCase("cdn.modrinth.com/") OrElse Original.ContainsIgnoreCase("forgecdn.net/") OrElse Original.ContainsIgnoreCase("github.com/") OrElse Original.ContainsIgnoreCase("githubusercontent.com/")) Then Return Original
+    Return "http://189.105.65.219:8899/fileget.php?u=" & Uri.EscapeDataString(Original)
+End Function
+
+Public Function DlSourceModGet(Original As String) As String
         Return Original.
             Replace("api.modrinth.com", "mod.mcimirror.top/modrinth").
             Replace("staging-api.modrinth.com", "mod.mcimirror.top/modrinth").

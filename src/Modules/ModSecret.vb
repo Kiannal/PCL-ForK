@@ -71,35 +71,6 @@ Friend Module ModSecret
     Public ColorHue As Integer = 210, ColorSat As Integer = 85, ColorLightAdjust As Integer = 0, ColorHueTopbarDelta As OneOf(Of Integer, Integer()) = 0
     Public ThemeDontClick As Integer = 0
 
-    Public Sub ApplyDarkThemeResources()
-        If Not Settings.Get(Of Boolean)("UiDarkMode") Then Return
-        Application.Current.Resources("ColorBrushCard") = New SolidColorBrush(Color.FromArgb(245, 29, 29, 34))
-        Application.Current.Resources("ColorBrushGlassBorder") = New SolidColorBrush(Color.FromRgb(42, 44, 49))
-        Application.Current.Resources("ColorBrushBackgroundTransparentSidebar") = New SolidColorBrush(Color.FromRgb(22, 24, 28))
-        Application.Current.Resources("ColorBrushSemiWhite") = New SolidColorBrush(Color.FromArgb(187, 29, 31, 35))
-        Application.Current.Resources("ColorBrushHalfWhite") = New SolidColorBrush(Color.FromRgb(39, 41, 46))
-        Application.Current.Resources("ColorBrushGray1") = New SolidColorBrush(New MyColor(237, 238, 242))
-        Application.Current.Resources("ColorBrushGray2") = New SolidColorBrush(New MyColor(208, 209, 214))
-        Application.Current.Resources("ColorBrushGray3") = New SolidColorBrush(New MyColor(170, 172, 180))
-        Application.Current.Resources("ColorBrushGray4") = New SolidColorBrush(New MyColor(148, 150, 160))
-        Application.Current.Resources("ColorBrushGray5") = New SolidColorBrush(New MyColor(110, 112, 122))
-        Application.Current.Resources("ColorBrushGray6") = New SolidColorBrush(New MyColor(58, 58, 65))
-        Application.Current.Resources("ColorBrushGray7") = New SolidColorBrush(New MyColor(30, 30, 35))
-        Application.Current.Resources("ColorBrushGray8") = New SolidColorBrush(New MyColor(32, 32, 36))
-        Application.Current.Resources("ColorBrushWhite") = New SolidColorBrush(Color.FromRgb(39, 41, 46))
-    End Sub
-
-    Public Sub DarkModeChanged(Value As Object)
-        ThemeRefresh()
-        RunInUi(Sub()
-                    Try
-                        If FrmMain IsNot Nothing AndAlso FrmMain.PanDarkOverlay IsNot Nothing Then
-                            FrmMain.PanDarkOverlay.Visibility = If(Settings.Get(Of Boolean)("UiDarkMode"), Visibility.Visible, Visibility.Collapsed)
-                        End If
-                    Catch ex As Exception
-                    End Try
-                End Sub)
-    End Sub
 
     Public Sub ThemeRefresh(Optional NewTheme As Integer = -1)
         Try
@@ -133,19 +104,6 @@ Friend Module ModSecret
             ColorBg0 = Color4 * 0.4 + Color5 * 0.4 + ColorGray4 * 0.2
             ColorBg1 = New MyColor(190, Color7)
 
-            If Settings.Get(Of Boolean)("UiDarkMode") Then
-                Color1 = New MyColor(237, 238, 242)
-                Color2 = New MyColor().FromHSL2(ColorHue, ColorSat * 0.8, 58)
-                Color3 = New MyColor().FromHSL2(ColorHue, ColorSat * 0.8, 52)
-                Color4 = New MyColor().FromHSL2(ColorHue, ColorSat * 0.7, 45)
-                Color5 = New MyColor(58, 58, 65)
-                Color6 = New MyColor(44, 44, 50)
-                Color7 = New MyColor(33, 33, 38)
-                Color8 = New MyColor(24, 24, 28)
-                ColorBg0 = New MyColor(214, 220, 230)
-                ColorBg1 = New MyColor(238, 22, 22, 26)
-                ColorSemiTransparent = New MyColor(1, Color8)
-            End If
             ColorSemiTransparent = New MyColor(1, Color8)
             Application.Current.Resources("ColorBrush1") = New SolidColorBrush(Color1)
             Application.Current.Resources("ColorBrush2") = New SolidColorBrush(Color2)
@@ -168,7 +126,6 @@ Friend Module ModSecret
             Application.Current.Resources("ColorObjectBg0") = CType(ColorBg0, Color)
             Application.Current.Resources("ColorObjectBg1") = CType(ColorBg1, Color)
             ThemeRefreshMain()
-            ApplyDarkThemeResources()
         Catch ex As Exception
             Logger.Error(ex, "刷新主题颜色失败", LogBehavior.Toast)
         End Try
@@ -212,35 +169,6 @@ Friend Module ModSecret
         RunInUi(
         Sub()
             If Not FrmMain.IsLoaded Then Return
-            If Settings.Get(Of Boolean)("UiDarkMode") Then
-                Dim DarkBrush = New LinearGradientBrush With {.EndPoint = New Point(1, 0), .StartPoint = New Point(0, 0)}
-                DarkBrush.GradientStops.Add(New GradientStop With {.Offset = 0, .Color = New MyColor().FromHSL2(ColorHue, ColorSat * 0.35, 26)})
-                DarkBrush.GradientStops.Add(New GradientStop With {.Offset = 0.5, .Color = New MyColor().FromHSL2(ColorHue, ColorSat * 0.35, 26)})
-                DarkBrush.GradientStops.Add(New GradientStop With {.Offset = 1, .Color = New MyColor().FromHSL2(ColorHue, ColorSat * 0.35, 26)})
-                FrmMain.PanTitle.Background = DarkBrush
-                FrmMain.PanTitle.Background.Freeze()
-                FrmMain.ImgBack.Visibility = Visibility.Collapsed
-                FrmMain.MedBack.Visibility = Visibility.Collapsed
-                If Settings.Get(Of Boolean)("UiBackgroundColorful") Then
-                    Dim DarkGradient = New LinearGradientBrush With {.EndPoint = New Point(0.1, 1), .StartPoint = New Point(0.9, 0)}
-                    DarkGradient.GradientStops.Add(New GradientStop With {.Offset = -0.1, .Color = New MyColor().FromHSL2(ColorHue - 15, ColorSat * 0.5, 17)})
-                    DarkGradient.GradientStops.Add(New GradientStop With {.Offset = 0.4, .Color = New MyColor().FromHSL2(ColorHue, ColorSat * 0.5, 22)})
-                    DarkGradient.GradientStops.Add(New GradientStop With {.Offset = 1.1, .Color = New MyColor().FromHSL2(ColorHue - 15, ColorSat * 0.5, 17)})
-                    FrmMain.PanForm.Background = DarkGradient
-                Else
-                    FrmMain.PanForm.Background = New MyColor(20, 20, 24)
-                End If
-                FrmMain.PanForm.Background.Freeze()
-                If FrmMain.PanDarkOverlay IsNot Nothing Then
-                    If Settings.Get(Of Boolean)("UiBackgroundColorful") Then
-                        FrmMain.PanDarkOverlay.Background = New SolidColorBrush(Color.FromArgb(190, 16, 16, 20))
-                    Else
-                        FrmMain.PanDarkOverlay.Background = New SolidColorBrush(Color.FromArgb(240, 16, 16, 20))
-                    End If
-                    FrmMain.PanDarkOverlay.Background.Freeze()
-                End If
-                Return
-            End If
             Dim Brush = New LinearGradientBrush With {.EndPoint = New Point(1, 0), .StartPoint = New Point(0, 0)}
             Dim Deltas = ColorHueTopbarDelta.Switch(Function(d) New Integer() {-d, 0, d}, Function(d) d)
             Brush.GradientStops.Add(New GradientStop With {.Offset = 0, .Color = New MyColor().FromHSL2(ColorHue, ColorSat, 54 + ColorLightAdjust)})
@@ -392,6 +320,8 @@ Friend Module ModSecret
         Try
             ModCacheClean.CleanImageCache()
             ModCacheClean.CleanTempFiles()
+            ModCacheClean.CleanRuntimeCaches()
+            ModCacheClean.CleanWallpapers()
         Catch ex As Exception
             Logger.Warn(ex, "缓存清理失败")
         End Try

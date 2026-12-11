@@ -105,6 +105,25 @@ Public Class PageLinkMain
         If TcBusy Then Return
         TcBusy = True
         LabTcHint.Text = "正在创建房间……"
+        '陶瓦要扫描游戏开出的局域网端口，游戏没开就先帮你启动
+        Try
+            If Process.GetProcesses.Any(Function(Proc) Proc.ProcessName.ToLowerInvariant().Contains("javaw")) = False AndAlso
+               Process.GetProcesses.Any(Function(Proc) Proc.ProcessName.ToLowerInvariant().Contains("java")) = False Then
+                RunInUi(
+                Sub()
+                    Try
+                        If McInstanceSelected IsNot Nothing Then
+                            McLaunchStart()
+                            Hint("已开始启动游戏，进入存档后按 Esc 选择「对局域网开放」，房间会自动创建。", HintType.Blue)
+                        End If
+                    Catch ex As Exception
+                        Logger.Warn(ex, "联机前启动游戏失败")
+                    End Try
+                End Sub)
+            End If
+        Catch ex As Exception
+            Logger.Warn(ex, "检测游戏进程失败")
+        End Try
         EnsureTcServer(
         Sub()
             RunInNewThread(
@@ -210,7 +229,7 @@ Public Class PageLinkMain
                 TcTimer.Stop()
                 LabTcHint.Text = "点击左侧「创建房间」或「加入房间」开始联机。"
             Case "host-scanning"
-                LabTcHint.Text = "正在扫描本机 Minecraft 端口……请先在游戏里进入存档并「对局域网开放」。"
+                LabTcHint.Text = "正在扫描局域网世界……进入存档后按 Esc 选「对局域网开放」，检测到会自动继续。"
             Case "host-starting"
                 LabTcHint.Text = "正在创建房间……"
             Case "host-ok"

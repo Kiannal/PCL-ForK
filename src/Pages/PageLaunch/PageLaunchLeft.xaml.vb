@@ -752,10 +752,6 @@ ExitRefresh:
         End If
     End Sub
     '版本设置按钮
-    Private Sub BtnMusic_Click() Handles BtnMusic.Click
-        Dim Frm As New FrmMusic
-        Frm.Show()
-    End Sub
     Private Sub BtnMore_Click() Handles BtnMore.Click
         If McLaunchLoader.State = LoadState.Loading Then Return
         If McInstanceLock.IsLocked(McInstanceSelected) Then

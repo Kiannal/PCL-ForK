@@ -6,7 +6,8 @@
         InitializeComponent()
     End Sub
 
-    Private Sub PageCheck(sender As FrameworkElement, e As RouteEventArgs) Handles ItemScreenshot.Check, ItemLitematic.Check, ItemModdev.Check
+    Private Sub PageCheck(sender As FrameworkElement, e As RouteEventArgs) Handles ItemScreenshot.Check, ItemModdev.Check
+        If IsSyncing Then Return
         If sender.Tag IsNot Nothing Then
             PageID = CType(Val(sender.Tag), FormMain.PageSubType)
             Dim Target As MyPageRight = PageGet(PageID)
@@ -30,12 +31,40 @@
         End If
     End Sub
 
+    ''' <summary>
+    ''' 解析这次要显示的实验子页面：优先用调用方指定的，其次用左栏上次选中的，最后兜底截屏预览。
+    ''' </summary>
+    Private Function ResolveId(ID As FormMain.PageSubType) As Integer
+        Dim Requested As Integer = CInt(ID)
+        If Requested = 0 OrElse Requested = 7 Then Return Requested
+        Dim Last As Integer = CInt(PageID)
+        If Last = 7 Then Return Last
+        Return 0
+    End Function
+
+    ''' <summary>
+    ''' 让左栏勾选状态与右侧实际页面保持一致，避免切回来时左右对不上。
+    ''' </summary>
+    Private IsSyncing As Boolean = False
+
+    Private Sub SyncChecks(Target As Integer)
+        If IsSyncing Then Return
+        IsSyncing = True
+        Try
+            If ItemScreenshot.Checked <> (Target = 0) Then ItemScreenshot.SetChecked(Target = 0, False, False)
+            If ItemModdev.Checked <> (Target = 7) Then ItemModdev.SetChecked(Target = 7, False, False)
+        Catch ex As Exception
+            Logger.Warn(ex, "同步实验页导航状态失败")
+        Finally
+            IsSyncing = False
+        End Try
+    End Sub
+
     Public Function PageGet(Optional ID As FormMain.PageSubType = FormMain.PageSubType.Default) As MyPageRight
-        If ID = FormMain.PageSubType.Default Then ID = PageID
-        Select Case CInt(ID)
-            Case 6
-                If FrmOtherLitematic Is Nothing Then FrmOtherLitematic = New PageOtherLitematic
-                Return FrmOtherLitematic
+        Dim Target As Integer = ResolveId(ID)
+        PageID = CType(Target, FormMain.PageSubType)
+        SyncChecks(Target)
+        Select Case Target
             Case 7
                 If FrmOtherModdev Is Nothing Then FrmOtherModdev = New PageOtherModdev
                 Return FrmOtherModdev

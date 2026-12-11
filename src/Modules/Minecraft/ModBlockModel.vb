@@ -7,6 +7,8 @@ Public Class BlockBox
     Public X1 As Double, Y1 As Double, Z1 As Double
     Public Faces(5) As String
     Public FacePresent(5) As Boolean
+    ''' <summary>每个面的贴图取样区域，归一化到 0–1；Nothing 表示取整张图。</summary>
+    Public FaceUv(5)() As Double
 End Class
 
 Public Class BlockRenderModel
@@ -35,11 +37,14 @@ Public Module ModBlockModel
                 If StateJson("variants") IsNot Nothing Then
                     Dim Variants As JObject = CType(StateJson("variants"), JObject)
                     Dim Chosen As JObject = Nothing
+                    Dim BestScore As Integer = -1
                     For Each Pair As JProperty In Variants.Properties()
-                        If VariantMatches(Pair.Name, Props) Then
+                        Dim Score As Integer = VariantScore(Pair.Name, Props)
+                        If Score > BestScore Then
+                            BestScore = Score
                             Chosen = TryCast(Pair.Value, JObject)
-                            Exit For
                         End If
+                        If Score = Integer.MaxValue Then Exit For
                     Next
                     If Chosen Is Nothing AndAlso Variants("") IsNot Nothing Then Chosen = TryCast(Variants(""), JObject)
                     If Chosen IsNot Nothing Then
@@ -161,9 +166,34 @@ Public Module ModBlockModel
                     Direction = RotateDirection(Direction, RotX, RotY)
                     Box.Faces(Direction) = TexturePath
                     Box.FacePresent(Direction) = True
+                    Dim UvArray As JArray = TryCast(FaceObject("uv"), JArray)
+                    If UvArray IsNot Nothing AndAlso UvArray.Count >= 4 Then
+                        Try
+                            Dim U0 As Double = UvArray(0).ToObject(Of Double)() / 16, V0 As Double = UvArray(1).ToObject(Of Double)() / 16
+                            Dim U1 As Double = UvArray(2).ToObject(Of Double)() / 16, V1 As Double = UvArray(3).ToObject(Of Double)() / 16
+                            '模型里的 uv 允许超出 0–1（重复贴图），这里按贴图实际范围收敛
+                            Box.FaceUv(Direction) = {U0, V0, U1, V1}
+                        Catch ex As Exception
+                            Box.FaceUv(Direction) = Nothing
+                        End Try
+                    End If
                 Next
             End If
             RotateBox(Box, RotX, RotY)
+            '叠加层（草方块侧面、雪层等）与本体共面，稍微外扩避免闪烁
+            Dim HasOverlay As Boolean = False
+            For FaceDir = 0 To 5
+                If Box.FacePresent(FaceDir) AndAlso Box.Faces(FaceDir) IsNot Nothing AndAlso
+                   Box.Faces(FaceDir).ToLowerInvariant().Contains("overlay") Then
+                    HasOverlay = True
+                    Exit For
+                End If
+            Next
+            If HasOverlay Then
+                Const Nudge As Double = 0.0008
+                Box.X0 -= Nudge : Box.Y0 -= Nudge : Box.Z0 -= Nudge
+                Box.X1 += Nudge : Box.Y1 += Nudge : Box.Z1 += Nudge
+            End If
             Result.Add(Box)
         Next
         Return Result
@@ -193,6 +223,25 @@ Public Module ModBlockModel
             If Pair.Length = 2 Then Result(Pair(0).Trim()) = Pair(1).Trim()
         Next
         Return Result
+    End Function
+
+    ''' <summary>
+    ''' 变体匹配打分：完全匹配返回极大值；部分匹配返回命中数；出现冲突返回 -1。
+    ''' </summary>
+    Private Function VariantScore(Key As String, Props As Dictionary(Of String, String)) As Integer
+        If Key Is Nothing Then Return -1
+        Dim Parts As String() = Key.Split(","c).Where(Function(p) Not String.IsNullOrWhiteSpace(p)).ToArray()
+        If Parts.Length = 0 Then Return If(Props.Count = 0, Integer.MaxValue, 0)
+        Dim Hits As Integer = 0
+        For Each Part As String In Parts
+            Dim Pair As String() = Part.Split("="c)
+            If Pair.Length <> 2 Then Return -1
+            Dim Value As String = Nothing
+            If Not Props.TryGetValue(Pair(0).Trim(), Value) Then Return 0
+            If Not String.Equals(Value, Pair(1).Trim(), StringComparison.OrdinalIgnoreCase) Then Return -1
+            Hits += 1
+        Next
+        Return If(Hits = Parts.Length, Integer.MaxValue, Hits)
     End Function
 
     Private Function VariantMatches(Key As String, Props As Dictionary(Of String, String)) As Boolean

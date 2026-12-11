@@ -4,8 +4,12 @@ Public Class Settings
 
     Public Shared ReadOnly Entries As Dictionary(Of String, Setting) = (New List(Of Setting) From {
         New Setting("Identify", "", Source:=Sources.Registry),
-        New Setting("WindowHeight", 550),
-        New Setting("WindowWidth", 900),
+        New Setting("WindowHeight", 727),
+        New Setting("WindowWidth", 1187),
+        New Setting("SelfServerBase", ""),
+        New Setting("InstanceServerEnabled", False),
+        New Setting("SelfServerToken", ""),
+        New Setting("SelfServerAddress", "189.105.65.219:25565"),
         New Setting("AprilYear", 0, Source:=Sources.Registry, Encrypted:=True),
         New Setting("Potatoes", "", Source:=Sources.Registry, Encrypted:=True),
         New Setting("HintDownloadThread", False, Source:=Sources.Registry),
@@ -142,7 +146,6 @@ Public Class Settings
         New Setting("UiLauncherDelta", 90),
         New Setting("UiLauncherLight", 20),
         New Setting("UiLauncherTheme", 0, OnChanged:=AddressOf ThemeRefresh),
-            New Setting("UiDarkMode", False, OnChanged:=AddressOf DarkModeChanged),
             New Setting("DeepSeekApiKey", ""),
             New Setting("DeepSeekProxy", ""),
         New Setting("UiLauncherThemeHide", "0|1|2|3|4", Source:=Sources.Registry, Encrypted:=True),

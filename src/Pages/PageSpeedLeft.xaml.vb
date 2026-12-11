@@ -100,7 +100,9 @@ Public Class PageSpeedLeft
 #End Region
                         Case LoadState.Finished, LoadState.Canceled
 #Region "完成或中断，销毁卡片并返回"
-                            AniDispose(CType(Card.Parent, MyCard), True, AddressOf TryReturnToHome)
+                            Dim CardControl As MyCard = CType(Card.Parent, MyCard)
+                            If CardControl IsNot Nothing AndAlso Not CardControl.IsHitTestVisible Then Exit Select
+                            AniDispose(CardControl, True, Sub() TryReturnToHome())
 #End Region
                         Case LoadState.Loading, LoadState.Waiting
 #Region "进度不同，更新卡片"
@@ -189,12 +191,21 @@ Public Class PageSpeedLeft
                     Card.Children.Add(Cancel)
                     AddHandler Cancel.Click,
                     Sub(sender As MyIconButton, e As EventArgs)
-                        AniDispose(sender, False)
-                        AniDispose(Card, True, Sub() If FrmSpeedRight.PanMain.Children.Count = 0 AndAlso FrmMain.PageCurrent = FormMain.PageType.TaskManager Then FrmMain.PageBack())
-                        RightCards.Remove(Loader.Name)
-                        LoaderTaskbar.Remove(Loader)
-                        Logger.Info($"关闭任务管理卡片：{Loader.Name}，且移出任务列表")
-                        RunInThread(Sub() Loader.Cancel())
+                        If Not Card.IsHitTestVisible Then Return
+                        '手动关掉任务时不做消失动画，直接摘掉卡片再判断是否返回，点下去就消失
+                        Card.IsHitTestVisible = False
+                        Try
+                            RightCards.Remove(Loader.Name)
+                            FrmSpeedRight.PanMain.Children.Remove(Card)
+                            LoaderTaskbar.Remove(Loader)
+                            Logger.Info($"关闭任务管理卡片：{Loader.Name}，且移出任务列表")
+                            If Loader.State = LoadState.Loading OrElse Loader.State = LoadState.Waiting Then
+                                RunInThread(Sub() Loader.Cancel())
+                            End If
+                        Catch ex As Exception
+                            Logger.Warn(ex, "关闭任务管理卡片失败")
+                        End Try
+                        TryReturnToHome()
                     End Sub
                     '如果已经失败，再刷新一次，修改成失败的控件
                     If Loader.State = LoadState.Failed Then
@@ -226,10 +237,27 @@ Public Class PageSpeedLeft
     ''' <summary>
     ''' 若没有任务，尝试返回主页。
     ''' </summary>
+    Private IsReturningHome As Boolean = False
+
     Private Sub TryReturnToHome()
-        If FrmSpeedRight.PanMain.Children.Count = 0 AndAlso FrmMain.PageCurrent = FormMain.PageType.TaskManager Then
+        If IsReturningHome Then Return
+        If FrmSpeedRight.PanMain.Children.Count <> 0 Then Return
+        If FrmMain.PageCurrent <> FormMain.PageType.TaskManager Then Return
+        IsReturningHome = True
+        Try
             FrmMain.PageBack()
-        End If
+        Catch ex As Exception
+            Logger.Warn(ex, "任务完成后返回主页失败")
+        Finally
+            '翻页动画走完再解锁，避免回调重入
+            Dim Timer As New Threading.DispatcherTimer With {.Interval = New TimeSpan(0, 0, 0, 0, 400)}
+            AddHandler Timer.Tick,
+                Sub(S As Object, E As EventArgs)
+                    Timer.Stop()
+                    IsReturningHome = False
+                End Sub
+            Timer.Start()
+        End Try
     End Sub
 
 End Class

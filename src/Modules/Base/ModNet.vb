@@ -367,7 +367,7 @@ Retry:
             Dim ThreadCount As Integer = (UserThread + 1) * 2
             If ThreadCount < 64 Then ThreadCount = 64
             '对象存储对单 IP 的连接数有容忍上限，并发堆到 256 时新连接会被拒，反而退化成另一条慢源
-            Return Math.Min(128, ThreadCount)
+            Return Math.Min(160, ThreadCount)
         End Get
     End Property
     ''' <summary>
@@ -829,7 +829,7 @@ Retry:
             End Get
         End Property
 
-        Private Const FilePieceLimit As Long = 96 * 1024
+        Private Const FilePieceLimit As Long = 64 * 1024
         Public ReadOnly LockState As New Object
         Public ReadOnly LockChain As New Object
         Public ReadOnly LockSource As New Object

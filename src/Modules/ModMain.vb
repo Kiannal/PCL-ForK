@@ -227,7 +227,19 @@ EndHint:
     ''' <param name="Button2Action">点击第二个按钮将执行该方法，不关闭弹窗。</param>
     ''' <param name="Button3Action">点击第三个按钮将执行该方法，不关闭弹窗。</param>
     ''' <param name="IsWarn">是否为警告弹窗，若为 True，弹窗配色和背景会变为红色。</param>
-    Public Function MyMsgBox(Caption As String, Optional Title As String = "提示",
+    ''' <summary>
+''' 跟随主题的表面色画笔，深色模式下自动变暗，用于自绘卡片的底色。
+''' </summary>
+Public Function ThemeSurfaceBrush() As Brush
+    Try
+        Dim Value As Object = Application.Current.Resources("ColorBrushGray7")
+        If Value IsNot Nothing Then Return CType(Value, Brush)
+    Catch ex As Exception
+    End Try
+    Return New SolidColorBrush(Color.FromRgb(241, 243, 246))
+End Function
+
+Public Function MyMsgBox(Caption As String, Optional Title As String = "提示",
                              Optional Button1 As String = "确定", Optional Button2 As String = "", Optional Button3 As String = "",
                              Optional IsWarn As Boolean = False, Optional HighLight As Boolean = True, Optional ForceWait As Boolean = False,
                              Optional Button1Action As Action = Nothing, Optional Button2Action As Action = Nothing, Optional Button3Action As Action = Nothing) As Integer
@@ -399,13 +411,15 @@ Public FrmDownloadUpload As PageDownloadUpload
     Public FrmOtherHelp As PageOtherHelp
     Public FrmOtherAbout As PageOtherAbout
     Public FrmOtherTest As PageOtherTest
-    Public FrmOtherSkin As PageOtherSkin
     Public FrmOtherLitematic As PageOtherLitematic
     Public FrmOtherModdev As PageOtherModdev
     Public FrmOtherAI As PageOtherAI
-    Public FrmOtherNetEase As PageOtherNetEase
     Public FrmOtherChat As PageOtherChat
-
+    Public FrmOtherStats As PageOtherStats
+    Public FrmOtherServers As PageOtherServers
+    Public FrmOtherSkin As PageOtherSkin
+    Public FrmOtherLitematic3D As PageOtherLitematic3D
+            
     '登录页面声明
     Public FrmLoginLegacy As PageLoginLegacy
     Public FrmLoginNide As PageLoginNide
@@ -424,8 +438,10 @@ Public FrmDownloadUpload As PageDownloadUpload
     Public FrmInstanceSetup As PageInstanceSetup
     Public FrmInstanceExport As PageInstanceExport
     Public FrmInstanceFile As PageInstanceFile
+    Public FrmInstanceConfig As PageInstanceConfig
+        Public FrmInstanceShare As PageInstanceShare
+    Public FrmInstanceServer As PageInstanceServer
     Public FrmInstanceTranslate As PageInstanceTranslate
-    Public FrmInstanceSeed As PageInstanceSeed
     Public FrmDownloadModify As PageDownloadModify
 Public FrmExperiment As PageExperiment
 Public FrmExperimentLeft As PageExperimentLeft
@@ -1199,10 +1215,6 @@ NextFile:
     End Function
 
 
-    Public Sub NetEaseLockTip()
-        If FormMain.PclLockShowAction IsNot Nothing Then RunInUi(Sub() FormMain.PclLockShowAction("netease"))
-    End Sub
-
     Public Sub PageLockTipHide()
         If FormMain.PclLockHideAction IsNot Nothing Then RunInUi(Sub() FormMain.PclLockHideAction())
     End Sub
@@ -1365,7 +1377,6 @@ NextFile:
     End Function
 
     Public Function PageLockName(Key As String) As String
-        If Key = "netease" Then Return "我的世界网易"
         Select Case Key
             Case "launch"
                 Return "启动页"

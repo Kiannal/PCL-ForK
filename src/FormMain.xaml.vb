@@ -372,7 +372,6 @@ Public Class FormMain
         Handle = New WindowInteropHelper(Me).Handle
         ModSecret.ThemeRefresh()
 
-        If PanDarkOverlay IsNot Nothing Then PanDarkOverlay.Visibility = If(Settings.Get(Of Boolean)("UiDarkMode"), Visibility.Visible, Visibility.Collapsed)
         '读取设置
         ModWallpaperDefaults.ApplyDefaultIfUnset()
         UpdateBackgroundAndTitleBar()
@@ -683,15 +682,6 @@ Public Class FormMain
     End Sub
 
     '液态玻璃背景刷
-    Private Shared Function MakeDarkGlassBrush(Alpha As Integer) As Brush
-        Dim Result As New LinearGradientBrush With {.StartPoint = New Point(0, 0), .EndPoint = New Point(0.65, 1)}
-        Result.GradientStops.Add(New GradientStop(Color.FromArgb(CByte(Alpha), 32, 32, 38), 0))
-        Result.GradientStops.Add(New GradientStop(Color.FromArgb(CByte(Alpha * 0.95), 26, 26, 31), 0.42))
-        Result.GradientStops.Add(New GradientStop(Color.FromArgb(CByte(Alpha * 0.9), 21, 21, 25), 1))
-        Result.Freeze()
-        Return Result
-    End Function
-
     Private Shared Function MakeGlassBrush(Alpha As Integer) As Brush
         Dim Result As New LinearGradientBrush With {.StartPoint = New Point(0, 0), .EndPoint = New Point(0.65, 1)}
         Result.GradientStops.Add(New GradientStop(Color.FromArgb(CByte(Alpha), 255, 255, 255), 0))
@@ -829,21 +819,11 @@ Public Class FormMain
         End If
         Dim HasBackgroundMedia As Boolean = BackgroundIsVideo OrElse (ImgBack.Background IsNot Nothing AndAlso ImgBack.Visibility = Visibility.Visible)
         If HasBackgroundMedia Then
-            If Settings.Get(Of Boolean)("UiDarkMode") Then
-                Application.Current.Resources("ColorBrushBackgroundTransparentSidebar") = MakeDarkGlassBrush(228)
-                Application.Current.Resources("ColorBrushCard") = MakeDarkGlassBrush(232)
-            Else
-                Application.Current.Resources("ColorBrushBackgroundTransparentSidebar") = MakeGlassBrush(214)
-                Application.Current.Resources("ColorBrushCard") = MakeGlassBrush(208)
-            End If
+            Application.Current.Resources("ColorBrushBackgroundTransparentSidebar") = MakeGlassBrush(214)
+            Application.Current.Resources("ColorBrushCard") = MakeGlassBrush(208)
         Else
-            If Settings.Get(Of Boolean)("UiDarkMode") Then
-                Application.Current.Resources("ColorBrushBackgroundTransparentSidebar") = MakeDarkGlassBrush(236)
-                Application.Current.Resources("ColorBrushCard") = MakeDarkGlassBrush(240)
-            Else
-                Application.Current.Resources("ColorBrushBackgroundTransparentSidebar") = MakeGlassBrush(232)
-                Application.Current.Resources("ColorBrushCard") = MakeGlassBrush(226)
-            End If
+            Application.Current.Resources("ColorBrushBackgroundTransparentSidebar") = MakeGlassBrush(232)
+            Application.Current.Resources("ColorBrushCard") = MakeGlassBrush(226)
         End If
         '背景模糊（液态玻璃：背景至少做轻度磨砂）
         Dim BlurRadius As Double = Settings.Get(Of Integer)("UiBackgroundBlur") + 1
@@ -1426,7 +1406,6 @@ Public Class FormMain
         OtherLitematic = 6
         OtherModdev = 7
         OtherAI = 8
-        OtherNetEase = 9
         OtherChat = 10
         InstanceOverall = 0
         InstanceSetup = 1
@@ -1439,10 +1418,17 @@ Public Class FormMain
         DownloadMap = 11
         InstanceFile = 6
         InstanceTranslate = 7
-        InstanceSeed = 8
         InstanceResourcePack = 12
         InstanceShaderPack = 13
         InstanceDataPack = 14
+        InstanceConfig = 15
+        InstanceShare = 17
+        InstanceServer = 18
+        OtherStats = 11
+        OtherServers = 19
+        OtherLitematic3D = 21
+        DownloadLitematic = 23
+        DownloadLitematic3D = 24
     End Enum
     ''' <summary>
     ''' 获取次级页面的名称。若并非次级页面则返回空字符串，故可以以此判断是否为次级页面。
@@ -1965,6 +1951,7 @@ Public Class FormMain
 #End Region
 
 #Region "附加按钮"
+
 
     '音乐
     Private Sub BtnExtraMusic_Click(sender As Object, e As EventArgs) Handles BtnExtraMusic.Click

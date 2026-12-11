@@ -129,10 +129,20 @@ Public Class PageOtherTest
             Dim DefaultFolder As String = If(Folder, Environment.GetFolderPath(Environment.SpecialFolder.Desktop))
             Dim SavePath As String = Dialogs.SaveFile("选择保存位置", FileName, DefaultFolder)
             If String.IsNullOrWhiteSpace(SavePath) Then Return
-            Dim Loader As New LoaderDownload("自定义下载：" & PathUtils.GetLastPart(SavePath), {New NetFile({Url}, SavePath, Nothing, True)})
-            Loader.OnStateChanged = Sub(L) LoaderStateChangedHintOnly(L)
-            Loader.Start()
-            Hint("已开始下载：" & PathUtils.GetLastPart(SavePath), HintType.Blue)
+            Dim DisplayName As String = PathUtils.GetLastPart(SavePath)
+            Dim Download As New LoaderDownload("自定义下载：" & DisplayName, {New NetFile({Url}, SavePath, Nothing, True)})
+            Dim Combo As New LoaderCombo(Of String)("自定义下载：" & DisplayName, {Download}) With {
+                .OnStateChanged = Sub(MyLoader)
+                    LoaderStateChangedHintOnly(MyLoader)
+                    If MyLoader.State = LoadState.Finished Then
+                        RunInUi(Sub() Hint("下载完成：" & DisplayName, HintType.Green))
+                    ElseIf MyLoader.State = LoadState.Failed Then
+                        RunInUi(Sub() Hint("下载失败：" & DisplayName & "，可点击右下角任务查看原因", HintType.Red))
+                    End If
+                End Sub}
+            Combo.Start()
+            LoaderTaskbarAdd(Combo)
+            Hint("已开始下载：" & DisplayName & "，进度见右下角任务列表", HintType.Blue)
         Catch ex As Exception
             Logger.Error(ex, "自定义下载失败")
             Hint("下载失败：" & ex.Message, HintType.Red)
@@ -330,25 +340,5 @@ Public Class PageOtherTest
         End Try
     End Sub
 
-
-    Private Sub PageOtherTest_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
-        Try
-            LabNeteaseStatus.Text = If(ModNeteaseTool.IsReady, "组件已就绪：" & ModNeteaseTool.ToolFolder, "内置组件 " & ModNeteaseTool.GetPackageSizeText() & "，首次打开自动释放。")
-        Catch ex As Exception
-        End Try
-    End Sub
-
-    Private Sub BtnNeteaseTool_Click() Handles BtnNeteaseTool.Click
-        LabNeteaseStatus.Text = "正在准备网易中国版……"
-        ModNeteaseTool.Launch(Sub(Text As String)
-                                   RunInUi(Sub() LabNeteaseStatus.Text = Text)
-                               End Sub)
-    End Sub
-
-    Private Sub BtnNeteaseReset_Click() Handles BtnNeteaseReset.Click
-        If MyMsgBox("将删除已释放的网易中国版组件（PCL\NetEase），账号与配置不受影响。继续？", "重新释放组件", "继续", "取消") <> 1 Then Return
-        ModNeteaseTool.ResetTool()
-        LabNeteaseStatus.Text = "已清除，下次打开时重新释放。"
-    End Sub
 
 End Class

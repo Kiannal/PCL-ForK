@@ -658,6 +658,81 @@ Install:
         End Try
     End Sub
 
+    '移植：把选中的 Mod 自动匹配到目标实例的版本并安装
+    Private Sub BtnSelectMigrate_Click() Handles BtnSelectMigrate.Click
+        Try
+            Dim Files As List(Of String) = LocalResourceLoader.Output.
+                Where(Function(M) SelectedMods.Contains(M.EnabledName)).
+                Select(Function(M) M.File.FullName).ToList()
+            If Files.Count = 0 Then
+                Hint("请先勾选要移植的 Mod", HintType.Red)
+                Return
+            End If
+            '实例列表是懒加载的，先确保它已经就绪
+            EnsureInstances()
+            Dim Source As McInstance = McInstanceSelected
+            Dim Targets As List(Of McInstance) = ModModMigrate.GetInstances().
+                Where(Function(I) I IsNot Nothing AndAlso I IsNot Source).ToList()
+            If Targets.Count = 0 Then
+                Hint("没有找到其它已安装的游戏版本", HintType.Red)
+                Return
+            End If
+            Dim Buttons As New List(Of IMyRadio)
+            For Each Instance In Targets
+                Dim Loader As String = ModModMigrate.LoaderOf(Instance)
+                Buttons.Add(New MyRadioBox With {
+                    .Text = Instance.Name & "（" & Instance.Version.VanillaName & If(Loader = "", "", " · " & Loader) & "）"})
+            Next
+            Dim Choice As Integer? = MyMsgBoxSelect(Buttons, "把选中的 Mod 移植到哪个版本？", "开始移植", "取消")
+            If Not Choice.HasValue Then Return
+            Dim Target As McInstance = Targets(Choice.Value)
+            Hint($"开始把 {Files.Count} 个 Mod 移植到 {Target.Name}", HintType.Blue)
+            RunInNewThread(
+                Sub()
+                    Try
+                        Dim Scanned As List(Of ModModMigrate.MigrateItem) = ModModMigrate.ScanFiles(Files)
+                        ModModMigrate.MatchTarget(Target, Scanned)
+                        Dim Ready As Integer = Scanned.Where(Function(I) I.Status = ModModMigrate.MigrateStatus.Ready).Count()
+                        Dim Result As Tuple(Of Integer, Integer) = ModModMigrate.Install(Target, Scanned)
+                        RunInUi(
+                            Sub()
+                                Hint($"移植完成：可迁移 {Ready} 个，成功安装 {Result.Item1} 个，失败 {Result.Item2} 个", HintType.Green)
+                                ReloadModList(True)
+                            End Sub)
+                    Catch ex As Exception
+                        Logger.Warn(ex, "移植 Mod 失败")
+                        RunInUi(Sub() Hint("移植失败：" & ex.Message, HintType.Red))
+                    End Try
+                End Sub, "ModMigrate")
+        Catch ex As Exception
+            Logger.Warn(ex, "移植 Mod 失败")
+            Hint("移植失败：" & ex.Message, HintType.Red)
+        End Try
+    End Sub
+
+    '确保实例列表已加载，最多等 15 秒
+    Private Sub EnsureInstances()
+        Try
+            If McInstanceList.Values.Any(Function(L) L IsNot Nothing AndAlso L.Count > 0) Then Return
+        Catch
+        End Try
+        RunInUiWait(
+            Sub()
+                Try
+                    LoaderFolderRun(McInstanceListLoader, McFolderSelected, LoaderFolderRunType.ForceRun, MaxDepth:=1, ExtraPath:="versions\")
+                Catch ex As Exception
+                    Logger.Warn(ex, "触发实例列表加载失败")
+                End Try
+            End Sub)
+        For Index As Integer = 0 To 100
+            Try
+                If McInstanceList.Values.Any(Function(L) L IsNot Nothing AndAlso L.Count > 0) Then Return
+            Catch
+            End Try
+            Thread.Sleep(150)
+        Next
+    End Sub
+
     '删除
     Private Sub BtnSelectDelete_Click() Handles BtnSelectDelete.Click
         DeleteMods(LocalResourceLoader.Output.Where(Function(m) SelectedMods.Contains(m.EnabledName)))

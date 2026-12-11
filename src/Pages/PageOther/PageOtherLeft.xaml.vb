@@ -1,4 +1,4 @@
-﻿Public Class PageOtherLeft
+Public Class PageOtherLeft
 
     Private IsLoad As Boolean = False
     Private IsPageSwitched As Boolean = False '如果在 Loaded 前切换到其他页面，会导致触发 Loaded 时再次切换一次
@@ -14,7 +14,8 @@
         PageSetupUI.HiddenRefresh()
         '选择第一个未被禁用的子页面
         If IsPageSwitched Then Return
-        ItemTest.SetChecked(True, False, False)
+        '工具页默认落在帮助页，用户自己切走后保持原样
+        ItemHelp.SetChecked(True, False, False)
     End Sub
     Private Sub PageOtherLeft_Unloaded(sender As Object, e As RoutedEventArgs) Handles Me.Unloaded
         IsPageSwitched = False
@@ -29,13 +30,13 @@
     Public Sub New()
         InitializeComponent()
         '选择第一个未被禁用的子页面
-        PageID = FormMain.PageSubType.OtherTest
+        PageID = FormMain.PageSubType.OtherHelp
     End Sub
 
     ''' <summary>
     ''' 勾选事件改变页面。
     ''' </summary>
-    Private Sub PageCheck(sender As FrameworkElement, e As RouteEventArgs) Handles ItemHelp.Check, ItemAbout.Check, ItemTest.Check, ItemSkin.Check, ItemLitematic.Check, ItemModdev.Check, ItemAI.Check, ItemNetEase.Check
+    Private Sub PageCheck(sender As FrameworkElement, e As RouteEventArgs) Handles ItemHelp.Check, ItemAbout.Check, ItemTest.Check, ItemLitematic.Check, ItemModdev.Check, ItemAI.Check, ItemStats.Check, ItemServers.Check
         '尚未初始化控件属性时，sender.Tag 为 Nothing，会导致切换到页面 0
         '若使用 IsLoaded，则会导致模拟点击不被执行（模拟点击切换页面时，控件的 IsLoaded 为 False）
         If sender.Tag IsNot Nothing Then PageChange(Val(sender.Tag))
@@ -68,9 +69,12 @@
             Case FormMain.PageSubType.OtherAI
                 If FrmOtherAI Is Nothing Then FrmOtherAI = New PageOtherAI
                 Return FrmOtherAI
-            Case FormMain.PageSubType.OtherNetEase
-                If FrmOtherNetEase Is Nothing Then FrmOtherNetEase = New PageOtherNetEase
-                Return FrmOtherNetEase
+            Case FormMain.PageSubType.OtherStats
+                If FrmOtherStats Is Nothing Then FrmOtherStats = New PageOtherStats
+                Return FrmOtherStats
+            Case FormMain.PageSubType.OtherServers
+                If FrmOtherServers Is Nothing Then FrmOtherServers = New PageOtherServers
+                Return FrmOtherServers
             Case Else
                 Throw New Exception("未知的工具子页面种类：" & ID)
         End Select
@@ -80,10 +84,6 @@
     ''' 切换现有页面。
     ''' </summary>
     Public Sub PageChange(ID As FormMain.PageSubType)
-        If ID = FormMain.PageSubType.OtherNetEase AndAlso ModMain.PageLockIsLocked("netease") Then
-            ModMain.NetEaseLockTip()
-            Return
-        End If
         If PageID = ID Then Return
         ModMain.PageLockTipHide()
         AniControlEnabled += 1

@@ -21,7 +21,7 @@
     ''' <summary>
     ''' 勾选事件改变页面。
     ''' </summary>
-    Private Sub PageCheck(sender As FrameworkElement, e As RouteEventArgs) Handles ItemMap.Check, ItemInstall.Check, ItemMod.Check, ItemPack.Check, ItemSkin.Check, ItemResourcePack.Check, ItemShader.Check, ItemDataPack.Check
+    Private Sub PageCheck(sender As FrameworkElement, e As RouteEventArgs) Handles ItemLitematicDownload.Check, ItemLitematic3D.Check, ItemMap.Check, ItemInstall.Check, ItemMod.Check, ItemPack.Check, ItemSkin.Check, ItemResourcePack.Check, ItemShader.Check, ItemDataPack.Check
         '尚未初始化控件属性时，sender.Tag 为 Nothing，会导致切换到页面 0
         '若使用 IsLoaded，则会导致模拟点击不被执行（模拟点击切换页面时，控件的 IsLoaded 为 False）
         If sender.Tag IsNot Nothing Then PageChange(Val(sender.Tag))
@@ -55,6 +55,12 @@
             Case CType(7, FormMain.PageSubType)
                 If FrmOtherSkin Is Nothing Then FrmOtherSkin = New PageOtherSkin
                 Return FrmOtherSkin
+            Case FormMain.PageSubType.DownloadLitematic
+                If FrmOtherLitematic Is Nothing Then FrmOtherLitematic = New PageOtherLitematic
+                Return FrmOtherLitematic
+            Case FormMain.PageSubType.DownloadLitematic3D
+                If FrmOtherLitematic3D Is Nothing Then FrmOtherLitematic3D = New PageOtherLitematic3D
+                Return FrmOtherLitematic3D
             Case FormMain.PageSubType.DownloadUpload
                 If FrmDownloadUpload Is Nothing Then FrmDownloadUpload = New PageDownloadUpload
                 Return FrmDownloadUpload
@@ -169,98 +175,7 @@
         FrmDownloadInstall.ExitSelectPage()
     End Sub
 
-    Private Sub ItemUpload_Init(sender As FrameworkElement, e As RouteEventArgs) Handles ItemUpload.Check
-        If Not ItemUpload.Checked Then Return
-        PageChange(CType(8, FormMain.PageSubType))
-    End Sub
 
-    Private Sub ItemUpload_Click(sender As Object, e As EventArgs)
-        Try
-            Dim W As New Window()
-            W.Title = "上传资源 · PCL-ForK"
-            W.Width = 640
-            W.Height = 560
-            W.Background = New SolidColorBrush(Color.FromRgb(245, 246, 248))
-            W.WindowStartupLocation = WindowStartupLocation.CenterOwner
-            If Window.GetWindow(Me) IsNot Nothing Then W.Owner = Window.GetWindow(Me)
-
-            Dim Scroll As New ScrollViewer() With {.VerticalScrollBarVisibility = ScrollBarVisibility.Auto}
-            Dim Root As New StackPanel() With {.Margin = New Thickness(20)}
-
-            Dim CardType As New MyCard() With {.Title = "选择上传类型", .Margin = New Thickness(0, 0, 0, 12)}
-            Dim TypePanel As New WrapPanel() With {.Margin = New Thickness(20, 42, 20, 16)}
-            CardType.Children.Add(TypePanel)
-            Root.Children.Add(CardType)
-
-            Dim CardInfo As New MyCard() With {.Title = "资源信息", .Margin = New Thickness(0, 0, 0, 12)}
-            Dim InfoPanel As New StackPanel() With {.Margin = New Thickness(20, 42, 20, 16)}
-            InfoPanel.Children.Add(New TextBlock() With {.Text = "名称（留空则用文件名）", .FontSize = 12, .Opacity = 0.65, .Margin = New Thickness(0, 0, 0, 6)})
-            Dim TextName As New MyTextBox() With {.HintText = "例如：Complementary Shaders 重制版", .Height = 32}
-            InfoPanel.Children.Add(TextName)
-            InfoPanel.Children.Add(New TextBlock() With {.Text = "简介", .FontSize = 12, .Opacity = 0.65, .Margin = New Thickness(0, 12, 0, 6)})
-            Dim TextDesc As New MyTextBox() With {.HintText = "写点介绍，别人下载时能看到", .Height = 92, .AcceptsReturn = True, .TextWrapping = TextWrapping.Wrap}
-            InfoPanel.Children.Add(TextDesc)
-            CardInfo.Children.Add(InfoPanel)
-            Root.Children.Add(CardInfo)
-
-            Dim LabState As New TextBlock() With {.Text = "", .FontSize = 12.5, .TextWrapping = TextWrapping.Wrap, .Margin = New Thickness(2, 0, 2, 12), .Foreground = New SolidColorBrush(Color.FromRgb(74, 83, 97))}
-            Root.Children.Add(LabState)
-
-            Dim CloseBtn As New MyButton() With {.Text = "关闭", .Width = 92, .Height = 34, .HorizontalAlignment = HorizontalAlignment.Right, .Margin = New Thickness(0, 0, 2, 6)}
-            Root.Children.Add(CloseBtn)
-            AddHandler CloseBtn.Click, Sub(s2, e2) W.Close()
-
-            Dim Types As New List(Of KeyValuePair(Of String, String)) From {
-                New KeyValuePair(Of String, String)("mod", "上传 Mod"),
-                New KeyValuePair(Of String, String)("pack", "上传整合包"),
-                New KeyValuePair(Of String, String)("resourcepack", "上传资源包"),
-                New KeyValuePair(Of String, String)("datapack", "上传数据包"),
-                New KeyValuePair(Of String, String)("shader", "上传光影包")
-            }
-            For Each KV As KeyValuePair(Of String, String) In Types
-                Dim Btn As New MyButton() With {.Text = KV.Value, .Width = 120, .Height = 36, .Margin = New Thickness(0, 0, 10, 10)}
-                Dim TypeKey As String = KV.Key
-                Dim TypeName As String = KV.Value.Replace("上传 ", "")
-                AddHandler Btn.Click,
-                    Sub(s2, e2)
-                        Dim Dlg As New Microsoft.Win32.OpenFileDialog()
-                        Dlg.Title = "选择要上传的" & TypeName
-                        Dlg.Filter = "资源文件|*.jar;*.zip;*.7z;*.rar;*.mrpack;*.mcpack|所有文件|*.*"
-                        If Dlg.ShowDialog(W) <> True Then Return
-                        Dim Path As String = Dlg.FileName
-                        Dim Title As String = GetInnerText(TextName).Trim()
-                        If Title.Length = 0 Then Title = System.IO.Path.GetFileNameWithoutExtension(Path)
-                        Dim Desc As String = GetInnerText(TextDesc).Trim()
-                        LabState.Text = "正在上传 " & System.IO.Path.GetFileName(Path) & " …"
-                        Dim Th As New Threading.Thread(
-                            Sub()
-                                Try
-                                    Dim R As String = UploadFile(TypeKey, Title, Desc, Path)
-                                    If R.Contains("""ok"":true") Then
-                                        W.Dispatcher.Invoke(Sub()
-                                                                LabState.Text = "上传成功：" & Title
-                                                                MyMsgBox("上传成功，其他人已可在对应下载页看到并下载。" & vbCrLf & Title, "上传" & TypeName)
-                                                            End Sub)
-                                    Else
-                                        W.Dispatcher.Invoke(Sub() LabState.Text = "上传失败：" & R)
-                                    End If
-                                Catch Ex As Exception
-                                    W.Dispatcher.Invoke(Sub() LabState.Text = "上传失败：" & Ex.Message)
-                                End Try
-                            End Sub)
-                        Th.IsBackground = True
-                        Th.Start()
-                    End Sub
-                TypePanel.Children.Add(Btn)
-            Next
-
-            Scroll.Content = Root
-            W.Content = Scroll
-            W.ShowDialog()
-        Catch Ex As Exception
-            MyMsgBox("打开上传窗口失败：" & Ex.Message, "上传")
-        End Try
-    End Sub
 
     Private Function GetInnerText(Root As DependencyObject) As String
         Try
@@ -332,78 +247,10 @@
     End Function
 
 
-    Private PclSubTimer As System.Windows.Threading.DispatcherTimer
-    Private PclSubOpened As Boolean = False
 
-    Private Sub ItemPclRes_Init(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
-        If PclSubTimer IsNot Nothing Then Return
-        AddHandler ItemPclRes.MouseEnter, Sub() ShowPclSub()
-        AddHandler ItemPclRes.MouseLeftButtonUp, Sub()
-            If PclSubOpened Then HidePclSub() Else ShowPclSub()
-        End Sub
-        PclSubTimer = New System.Windows.Threading.DispatcherTimer With {.Interval = New TimeSpan(0, 0, 0, 0, 200)}
-        AddHandler PclSubTimer.Tick, Sub()
-            If ItemPclRes.IsMouseOver OrElse PanPclSub.IsMouseOver Then Return
-            HidePclSub()
-        End Sub
-        PclSubTimer.Start()
-        AddHandler ItemPclMod.Check, Sub(s As FrameworkElement, e2 As RouteEventArgs) PclJump(2)
-        AddHandler ItemPclDataPack.Check, Sub(s As FrameworkElement, e2 As RouteEventArgs) PclJump(4)
-        AddHandler ItemPclShader.Check, Sub(s As FrameworkElement, e2 As RouteEventArgs) PclJump(6)
-        AddHandler ItemPclPack.Check, Sub(s As FrameworkElement, e2 As RouteEventArgs) PclJump(3)
-        AddHandler ItemPclResourcePack.Check, Sub(s As FrameworkElement, e2 As RouteEventArgs) PclJump(5)
-        AddHandler ItemPclMod.MouseLeftButtonUp, Sub() PclJump(2)
-        AddHandler ItemPclDataPack.MouseLeftButtonUp, Sub() PclJump(4)
-        AddHandler ItemPclShader.MouseLeftButtonUp, Sub() PclJump(6)
-        AddHandler ItemPclPack.MouseLeftButtonUp, Sub() PclJump(3)
-        AddHandler ItemPclResourcePack.MouseLeftButtonUp, Sub() PclJump(5)
-    End Sub
 
-    Private Sub ShowPclSub()
-        If PclSubOpened Then Return
-        PclSubOpened = True
-        PanPclSub.Visibility = Visibility.Visible
-        PanPclSub.MaxHeight = 0
-        Dim Dur As New Duration(TimeSpan.FromMilliseconds(190))
-        Dim Ease As New System.Windows.Media.Animation.CubicEase With {.EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut}
-        PanPclSub.BeginAnimation(FrameworkElement.MaxHeightProperty, New System.Windows.Media.Animation.DoubleAnimation(0, 168, Dur) With {.EasingFunction = Ease})
-        PanPclSub.BeginAnimation(UIElement.OpacityProperty, New System.Windows.Media.Animation.DoubleAnimation(0, 1, Dur))
-        PanPclSub.RenderTransform = New TranslateTransform(0, -10)
-        PanPclSub.BeginAnimation(UIElement.RenderTransformProperty, Nothing)
-        Dim Tg As New TranslateTransform(0, -10)
-        PanPclSub.RenderTransform = Tg
-        Tg.BeginAnimation(TranslateTransform.YProperty, New System.Windows.Media.Animation.DoubleAnimation(-10, 0, Dur) With {.EasingFunction = Ease})
-    End Sub
 
-    Private Sub HidePclSub()
-        If Not PclSubOpened Then Return
-        PclSubOpened = False
-        Dim Dur As New Duration(TimeSpan.FromMilliseconds(150))
-        Dim A1 As New System.Windows.Media.Animation.DoubleAnimation(PanPclSub.ActualHeight, 0, Dur)
-        PanPclSub.BeginAnimation(FrameworkElement.MaxHeightProperty, A1)
-        PanPclSub.BeginAnimation(UIElement.OpacityProperty, New System.Windows.Media.Animation.DoubleAnimation(1, 0, Dur))
-        AddHandler A1.Completed, Sub()
-            If Not PclSubOpened Then PanPclSub.Visibility = Visibility.Collapsed
-        End Sub
-    End Sub
 
-    Private PclJumpAt As Date = Date.MinValue
 
-    Private Sub PclJump(SubType As Integer)
-        If (Date.Now - PclJumpAt).TotalMilliseconds < 400 Then Return
-        PclJumpAt = Date.Now
-        Dim Key As String = ""
-        Select Case SubType
-            Case 2 : Key = "mod"
-            Case 3 : Key = "pack"
-            Case 4 : Key = "datapack"
-            Case 5 : Key = "resourcepack"
-            Case 6 : Key = "shader"
-            Case 11 : Key = "map"
-        End Select
-        ModMain.RequestPclSource(Key)
-        ItemPclRes.Checked = True
-        PageChange(CType(SubType, FormMain.PageSubType))
-    End Sub
 
 End Class

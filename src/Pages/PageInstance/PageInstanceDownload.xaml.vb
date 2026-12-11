@@ -1,4 +1,4 @@
-﻿Imports System.IO
+Imports System.IO
 Imports System.IO.Compression
 Imports System.Net
 Imports System.Text
@@ -115,7 +115,7 @@ Public Class PageInstanceDownload
             Sub()
                 Dim ZipPath As String = IO.Path.Combine(PathTemp, "PCLCloud_" & Guid.NewGuid().ToString("N") & ".zip")
                 Try
-                    Dim Key As String = Url.Substring(Url.IndexOf(".cn-nb2.rains3.com/") + 20)
+                    Dim Key As String = ExtractKey(Url)
                     Dim LinkJson As String = GetJson(ModMain.PclUrl(DlBase) & "/savelink.php?did=" & ModMain.PclDeviceId() & "&key=" & Uri.EscapeDataString(Key))
                     Dim GetUrl As String = CutJson(LinkJson, "get")
                     If GetUrl.Length = 0 Then Throw New Exception("获取下载地址失败")
@@ -163,6 +163,17 @@ Public Class PageInstanceDownload
                 Return Sr.ReadToEnd()
             End Using
         End Using
+    End Function
+
+    ''' <summary>
+    ''' 从对象存储地址里取出对象的 Key，形如 saves/&lt;did&gt;/&lt;文件名&gt;。
+    ''' </summary>
+    Private Shared Function ExtractKey(Url As String) As String
+        If String.IsNullOrEmpty(Url) Then Return ""
+        Dim Marker As String = ".com/"
+        Dim Index As Integer = Url.IndexOf(Marker, StringComparison.OrdinalIgnoreCase)
+        If Index < 0 Then Return Url.TrimStart("/"c)
+        Return Url.Substring(Index + Marker.Length).TrimStart("/"c)
     End Function
 
     Private Sub BtnRefresh_Click(sender As Object, e As EventArgs) Handles BtnRefresh.Click

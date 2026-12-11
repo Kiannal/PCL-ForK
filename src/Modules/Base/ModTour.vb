@@ -64,7 +64,7 @@ Public Module ModTour
         Steps.Add(New TourStep With {
             .Title = "启动页",
             .ContentText = "左边是账号与启动区域：选择正版或离线账号，点「启动游戏」即可开始。" & vbCrLf & vbCrLf &
-                           "下方三个按钮分别是 版本选择、版本设置 和 网易云音乐。",
+                           "下方两个按钮分别是 版本选择 和 版本设置。",
             .Navigate = Sub() Navigate(FormMain.PageType.Launch),
             .GetTarget = Function() TryCast(IIf(FrmLaunchLeft IsNot Nothing, CObj(FrmLaunchLeft), FrmMain.PanMainLeft.Child), FrameworkElement)})
 

@@ -1,0 +1,57 @@
+<local:MyPageRight x:Class="PageInstanceServer"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:PCL">
+    <local:MyScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="22,22,22,22">
+            <local:MyCard Title="开服信息" Margin="0,0,0,15">
+                <StackPanel Margin="22,44,22,20">
+                    <TextBlock x:Name="LabServerState" FontSize="13" TextWrapping="Wrap" Text="正在读取服务器状态……" />
+                    <TextBlock x:Name="LabServerDetail" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap" Text="" />
+                    <WrapPanel Margin="0,14,0,0">
+                        <local:MyButton x:Name="BtnServerRefresh" Height="30" MinWidth="100" Padding="13,0" Margin="0,0,10,0" Text="刷新" />
+                        <local:MyButton x:Name="BtnServerStart" Height="30" MinWidth="100" Padding="13,0" Margin="0,0,10,0" Text="开服" ColorType="Highlight" />
+                        <local:MyButton x:Name="BtnServerStop" Height="30" MinWidth="100" Padding="13,0" Margin="0,0,10,0" Text="关服" ColorType="Red" />
+                        <local:MyButton x:Name="BtnServerRestart" Height="30" MinWidth="100" Padding="13,0" Margin="0,0,10,0" Text="重启" />
+                        <local:MyButton x:Name="BtnServerJoin" Height="30" MinWidth="110" Padding="13,0" Margin="0,0,10,0" Text="加入服务器" />
+                        <local:MyButton x:Name="BtnServerCopy" Height="30" MinWidth="100" Padding="13,0" Text="复制地址" />
+                    </WrapPanel>
+                </StackPanel>
+            </local:MyCard>
+
+            <local:MyCard Title="玩家管理" Margin="0,0,0,15">
+                <StackPanel Margin="22,44,22,20">
+                    <TextBlock x:Name="LabPlayersHint" FontSize="12" Foreground="{DynamicResource ColorBrushGray2}" TextWrapping="Wrap"
+                               Text="只列出当前在线的玩家。踢出会将玩家请出服务器，设为管理员会写入 ops.json。" />
+                    <StackPanel x:Name="PanPlayers" Margin="0,12,0,0" />
+                </StackPanel>
+            </local:MyCard>
+
+            <local:MyCard Title="服务器文件" Margin="0,0,0,15">
+                <StackPanel Margin="22,44,22,20">
+                    <WrapPanel>
+                        <local:MyButton x:Name="BtnFileRoot" Height="28" MinWidth="80" Padding="12,0" Margin="0,0,10,0" Text="根目录" />
+                        <local:MyButton x:Name="BtnFileUp" Height="28" MinWidth="80" Padding="12,0" Text="上一级" />
+                        <TextBlock x:Name="LabFilePath" VerticalAlignment="Center" Margin="14,0,0,0" FontSize="12"
+                                   Foreground="{DynamicResource ColorBrushGray2}" Text="/" />
+                    </WrapPanel>
+                    <StackPanel x:Name="PanFiles" Margin="0,12,0,0" />
+                </StackPanel>
+            </local:MyCard>
+
+            <local:MyCard Title="编辑文件" Margin="0,0,0,15">
+                <StackPanel Margin="22,44,22,20">
+                    <TextBlock x:Name="LabEditPath" FontSize="12" Foreground="{DynamicResource ColorBrushGray2}" TextWrapping="Wrap"
+                               Text="在上面的文件列表点「编辑」来打开文本配置文件，保存前会自动生成 .bak 备份。" />
+                    <local:MyTextBox x:Name="TextFileContent" Height="260" Margin="0,12,0,0" AcceptsReturn="True" TextWrapping="NoWrap"
+                                     VerticalContentAlignment="Top" FontFamily="Consolas, Microsoft YaHei UI" FontSize="12"
+                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" IsEnabled="False" />
+                    <WrapPanel Margin="0,12,0,0">
+                        <local:MyButton x:Name="BtnFileSave" Height="30" MinWidth="110" Padding="13,0" Margin="0,0,10,0" Text="保存" ColorType="Highlight" IsEnabled="False" />
+                        <local:MyButton x:Name="BtnFileReload" Height="30" MinWidth="110" Padding="13,0" Text="重新读取" IsEnabled="False" />
+                    </WrapPanel>
+                </StackPanel>
+            </local:MyCard>
+        </StackPanel>
+    </local:MyScrollViewer>
+</local:MyPageRight>

@@ -14,7 +14,7 @@ Public Class MyAIChat
     Private Sub MyAIChat_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
         If PanChat.Children.Count > 0 Then Return
         If SharedHistory.Count = 0 Then
-            AddBubble("你好，我是 AI 助手。可以直接聊天，也可以输入「打开皮肤库」「打开种子地图」这类指令来打开功能。", False)
+            AddBubble("你好，我是 AI 助手。可以直接聊天，也可以输入「打开皮肤库」「打开实例分享」这类指令来打开功能。", False)
         Else
             For Each Item In SharedHistory
                 AddBubble(Item.Content, Item.Role = "user")
@@ -175,7 +175,7 @@ Public Class MyAIChat
         Dim Keyword As String = If(IsCommand, MatchFeature.Groups(2).Value, Text)
         If Not IsCommand Then
             Select Case Text
-                Case "皮肤库", "投影查看", "投影", "种子地图", "自动汉化", "文件编辑器", "Mod开发", "mod开发", "百宝箱", "联机", "下载", "设置", "工具", "启动", "主页"
+                Case "皮肤库", "投影查看", "投影", "自动汉化", "文件编辑器", "Mod开发", "mod开发", "百宝箱", "联机", "下载", "设置", "工具", "启动", "主页"
                     Keyword = Text
                 Case Else
                     Return False
@@ -183,12 +183,6 @@ Public Class MyAIChat
         End If
         If True Then
             Select Case True
-                Case Keyword.Contains("种子地图")
-                    If McInstanceSelected Is Nothing Then
-                        Message = "请先在启动页选择一个 Minecraft 版本，再打开种子地图。"
-                        Return True
-                    End If
-                    Return Navigate(FormMain.PageType.InstanceSetup, FormMain.PageSubType.InstanceSeed, "已为你打开种子地图", Message)
                 Case Keyword.Contains("自动汉化") OrElse Keyword.Contains("汉化")
                     If McInstanceSelected Is Nothing Then
                         Message = "请先在启动页选择一个 Minecraft 版本。"
@@ -204,7 +198,7 @@ Public Class MyAIChat
                 Case Keyword.Contains("皮肤库")
                     Return Navigate(FormMain.PageType.Other, FormMain.PageSubType.OtherSkin, "已为你打开皮肤库", Message)
                 Case Keyword.Contains("投影")
-                    Return Navigate(FormMain.PageType.Other, FormMain.PageSubType.OtherLitematic, "已为你打开投影查看", Message)
+                    Return Navigate(FormMain.PageType.Download, FormMain.PageSubType.DownloadLitematic, "已为你打开投影下载", Message)
                 Case Keyword.Contains("Mod开发") OrElse Keyword.Contains("mod开发")
                     Return Navigate(FormMain.PageType.Other, FormMain.PageSubType.OtherModdev, "已为你打开 Mod 开发", Message)
                 Case Keyword.Contains("百宝箱")
