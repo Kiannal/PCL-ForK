@@ -5,58 +5,11 @@ Public Module ModNet
 #Region "网络请求"
 
     ''' <summary>
-    ''' 发送一次网络请求并获取返回内容。
+    ''' 下载地址统一入口。自建镜像已下线，这里原样返回：
+    ''' 各下载源列表里已经包含官方源与 BMCLAPI 镜像，由下载器按源顺序选择或回退。
     ''' </summary>
-    Private ReadOnly RelayHosts As String() = {"launchermeta.mojang.com", "piston-data.mojang.com", "piston-meta.mojang.com", "bmclapi2.bangbang93.com", "bmclapi.bangbang93.com", "resources.download.minecraft.net", "libraries.minecraft.net", "files.minecraftforge.net", "maven.minecraftforge.net", "meta.fabricmc.net", "maven.fabricmc.net", "launcher.mojang.com"}
-
-    ''' <summary>
-    ''' 把 Mojang 资源地址映射到对象存储镜像。无法映射时返回 Nothing。
-    ''' client.jar 与 assetIndex 的地址里只有哈希，反推不出文件名，由调用方显式拼好镜像地址。
-    ''' </summary>
-    Private Function McMirrorUrl(Url As String) As String
-        Const MirrorRoot As String = "https://pcl-update.cn-nb2.rains3.com/mc/"
-        Try
-            '版本清单：整份镜像，官方源在国内要 3 秒以上
-            If Url.Contains("version_manifest_v2.json") Then Return MirrorRoot & "version_manifest_v2.json"
-            If Url.Contains("version_manifest.json") Then Return MirrorRoot & "version_manifest.json"
-            Const LibHost As String = "libraries.minecraft.net/"
-            Const AssetHost As String = "resources.download.minecraft.net/"
-            Dim Idx As Integer
-            Idx = Url.IndexOf(LibHost, StringComparison.OrdinalIgnoreCase)
-            If Idx >= 0 Then Return MirrorRoot & "libraries/" & Url.Substring(Idx + LibHost.Length)
-            Idx = Url.IndexOf(AssetHost, StringComparison.OrdinalIgnoreCase)
-            If Idx >= 0 Then Return MirrorRoot & "assets/objects/" & Url.Substring(Idx + AssetHost.Length)
-        Catch
-        End Try
-        Return Nothing
-    End Function
-
     Public Function McdlRelay(Url As String) As String
-        Try
-            If String.IsNullOrWhiteSpace(Url) Then Return Url
-            Dim RelayMode As Integer = 0
-            Try
-                RelayMode = Settings.Get(Of Integer)("ToolDownloadRelay")
-            Catch
-                RelayMode = 0
-            End Try
-            If RelayMode = 2 Then Return Url
-            Dim Hit As Boolean = False
-            For Each H In RelayHosts
-                If Url.IndexOf(H, StringComparison.OrdinalIgnoreCase) >= 0 Then
-                    Hit = True
-                    Exit For
-                End If
-            Next
-            If Not Hit Then Return Url
-            '对象存储镜像：libraries 与 assets 路径可直接映射
-            Dim Mirror As String = McMirrorUrl(Url)
-            If Mirror IsNot Nothing Then Return Mirror
-            Dim B64 As String = Convert.ToBase64String(Global.System.Text.Encoding.UTF8.GetBytes(Url)).Replace("+"c, "-"c).Replace("/"c, "_"c).TrimEnd("="c)
-            Return "http://189.105.65.219:8899/mcdl.php?u=" & B64
-        Catch ex As Exception
-            Return Url
-        End Try
+        Return Url
     End Function
 
     Public Function NetRequestByClient(Url As String, Optional Method As HttpMethod = Nothing,

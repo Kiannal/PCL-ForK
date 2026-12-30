@@ -1,4 +1,4 @@
-﻿Public Class MyComboBox
+Public Class MyComboBox
     Inherits ComboBox
     Implements ISettingControl
     Public Event TextChanged(sender As Object, e As TextChangedEventArgs)
@@ -12,6 +12,14 @@
         If Not IsEditable Then Return
         Try
             TextBox = Template.FindName("PART_EditableTextBox", Me)
+            '宽度变化时把文本滚动位置复位到开头，避免初始化宽度为 0 时文本被滚到末尾导致开头字符不可见
+            AddHandler TextBox.SizeChanged,
+                Sub(sender, e)
+                    Try
+                        If Not TextBox.IsKeyboardFocused Then TextBox.ScrollToHome()
+                    Catch
+                    End Try
+                End Sub
             TextBox.AddHandler(LostFocusEvent, New RoutedEventHandler(AddressOf RefreshColor))
             TextBox.ChangedEventList.Add(New RoutedEventHandler(Sub(sender, e) RaiseEvent TextChanged(sender, e)))
             TextBox.Tag = Tag '有时需要用文本框的 Tag 来写入设置
@@ -167,6 +175,28 @@
         Text = RawText
         TextBox.SelectionStart = RawSelectionStart
         IsTextChanging = False
+    End Sub
+
+    ''' <summary>
+    ''' 将可编辑文本框的横向滚动位置复位到开头（避免初始化时文本被滚到末尾导致开头字符不可见）。
+    ''' </summary>
+    Public Sub ResetTextScroll()
+        If Not IsEditable OrElse TextBox Is Nothing Then Return
+        Try
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, New Action(
+                Sub()
+                    Try
+                        If TextBox.IsKeyboardFocused Then Return
+                        Dim Caret As Integer = TextBox.CaretIndex
+                        TextBox.CaretIndex = 0
+                        TextBox.ScrollToHome()
+                        TextBox.CaretIndex = Caret
+                        TextBox.ScrollToHome()
+                    Catch
+                    End Try
+                End Sub))
+        Catch
+        End Try
     End Sub
 
     Public ReadOnly Property ContentPresenter As ContentPresenter

@@ -8,6 +8,7 @@ Public Class PageLoginLegacy
     End Sub
     Private Sub PageLoginLegacy_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
         Skin.Loader.Start()
+        ComboName.ResetTextScroll()
     End Sub
 
     Public IsReloaded As Boolean = False
@@ -30,6 +31,8 @@ Public Class PageLoginLegacy
             End If
         End If
         IsReloaded = True
+        TextStatus.Text = If(String.IsNullOrWhiteSpace(ComboName.Text), "请输入游戏用户名", "准备就绪")
+        ComboName.ResetTextScroll()
     End Sub
     ''' <summary>
     ''' 获取当前页面的登录信息。
@@ -64,6 +67,7 @@ Public Class PageLoginLegacy
     Private Sub ComboLegacy_TextChanged(sender As Object, e As TextChangedEventArgs) Handles ComboName.TextChanged
         If Settings.Get(Of Integer)("LaunchSkinType") = 0 Then PageLaunchLeft.SkinLegacy.Start(IsForceRestart:=True)
         HintChinese.Visibility = If(ComboName.Text.RegexCheck("^[0-9A-Za-z_]*$"), Visibility.Collapsed, Visibility.Visible)
+        TextStatus.Text = If(String.IsNullOrWhiteSpace(ComboName.Text), "请输入游戏用户名", "准备就绪")
         RunInUi(Sub() PanMain.InvalidateMeasure(), True) '由于 WPF 的 Bug，它不一定会自动更新 HintChinese 的大小（#6627）
     End Sub
     Private Sub Skin_Click() Handles Skin.Click

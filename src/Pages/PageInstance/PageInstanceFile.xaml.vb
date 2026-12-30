@@ -1,4 +1,4 @@
-Imports System.Text
+﻿Imports System.Text
 
 Public Class PageInstanceFile
 
@@ -79,6 +79,7 @@ Public Class PageInstanceFile
             If String.IsNullOrWhiteSpace(Folder) OrElse Not DirectoryUtils.Exists(Folder) Then Return
             CurrentFolder = Folder
             LabPath.Text = Folder
+            LabPath.ToolTip = Folder
             Entries.Clear()
             Try
                 For Each Dir As String In IO.Directory.GetDirectories(Folder).OrderBy(Function(Item) IO.Path.GetFileName(Item))

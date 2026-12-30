@@ -1,4 +1,4 @@
-<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+﻿<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
@@ -226,6 +226,8 @@
     <Compile Include="Modules\Base\PclLogger.vb" />
     <Compile Include="Modules\Resource\LocalResourceFile.vb" />
     <Compile Include="Modules\Resource\ResourceProject.vb" />
+    <Compile Include="Modules\Resource\ModResourceDescTranslate.vb" />
+    <Compile Include="Modules\Resource\ModMapCatalog.vb" />
     <Compile Include="Modules\Resource\ResourceVersion.vb" />
     <Compile Include="Modules\Resource\ModFavorites.vb" />
     <Compile Include="Modules\Resource\ResourceSearcher.vb" />
@@ -278,10 +280,6 @@
     <Compile Include="Modules\ModConfigZh.vb" />
     <Compile Include="Modules\ModStats.vb" />
     <Compile Include="Modules\ModModMigrate.vb" />
-    <Compile Include="Modules\ModSelfServer.vb" />
-    <Compile Include="Modules\ModServerBrowser.vb" />
-    <Compile Include="Modules\Minecraft\ModServerPing.vb" />
-    <Compile Include="Modules\ModInstanceShare.vb" />
     <Compile Include="Pages\PageDownload\Resource\PageResource.xaml.vb">
       <DependentUpon>PageResource.xaml</DependentUpon>
     </Compile>
@@ -332,11 +330,17 @@
     <Compile Include="Pages\PageLaunch\PageLoginNideSkin.xaml.vb">
       <DependentUpon>PageLoginNideSkin.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Pages\PageLink\PageLinkMain.xaml.vb">
+    <Compile Include="Pages\PageLink\PageLinkLeft.xaml.vb">
+      <DependentUpon>PageLinkLeft.xaml</DependentUpon>
+    </Compile>
+<Compile Include="Pages\PageLink\PageLinkMain.xaml.vb">
       <DependentUpon>PageLinkMain.xaml</DependentUpon>
     </Compile>
     <Compile Include="Pages\PageOther\PageOtherHelpDetail.xaml.vb">
       <DependentUpon>PageOtherHelpDetail.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Pages\PageInstance\PageInstanceSeed.xaml.vb">
+      <DependentUpon>PageInstanceSeed.xaml</DependentUpon>
     </Compile>
     <Compile Include="Pages\PageInstance\PageInstanceTranslate.xaml.vb">
       <DependentUpon>PageInstanceTranslate.xaml</DependentUpon>
@@ -366,7 +370,6 @@
     <Compile Include="Modules\Base\ModLoader.vb" />
     <Compile Include="Modules\Base\ModNet.vb" />
     <Compile Include="Modules\Base\ModWallpaperEngine.vb" />
-    <Compile Include="Modules\Base\ModWallpaperDefaults.vb" />
     <Compile Include="Modules\Base\ModLaunchIntro.vb" />
     <Compile Include="Modules\Base\ModLinkNodeTest.vb" />
     <Compile Include="Modules\Base\ModValidate.vb" />
@@ -378,12 +381,12 @@
     <Compile Include="Modules\Minecraft\ModAutoTranslate.vb" />
     <Compile Include="Modules\Minecraft\ModNbt.vb" />
     <Compile Include="Modules\Minecraft\ModWorldSettings.vb" />
+    <Compile Include="Modules\Minecraft\ModSeedMap.vb" />
+    <Compile Include="Modules\Minecraft\ModCape.vb" />
     <Compile Include="Modules\Minecraft\ModSkinLibrary.vb" />
     <Compile Include="Modules\Minecraft\ModSkinPreview.vb" />
     <Compile Include="Modules\Minecraft\ModLitematic.vb" />
     <Compile Include="Modules\Minecraft\ModLitematicCatalog.vb" />
-    <Compile Include="Modules\Minecraft\ModLitematicOnline.vb" />
-    <Compile Include="Modules\Minecraft\ModLitematicZh.vb" />
     <Compile Include="Modules\Minecraft\ModBlockModel.vb" />
     <Compile Include="Modules\Minecraft\ModBlockTint.vb" />
     <Compile Include="Modules\Minecraft\ModModDev.vb" />
@@ -400,6 +403,12 @@
     </Compile>
     <Compile Include="Pages\PageOther\PageOtherAI.xaml.vb">
       <DependentUpon>PageOtherAI.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Pages\PageWardrobe\PageWardrobeLeft.xaml.vb">
+      <DependentUpon>PageWardrobeLeft.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Pages\PageWardrobe\PageWardrobe.xaml.vb">
+      <DependentUpon>PageWardrobe.xaml</DependentUpon>
     </Compile>
     <Compile Include="Pages\PageOther\PageExperimentLeft.xaml.vb">
       <DependentUpon>PageExperimentLeft.xaml</DependentUpon>
@@ -544,6 +553,10 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
+    <Page Include="Controls\MyRailButton.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="FormMain.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -576,6 +589,9 @@
     </Compile>
     <Compile Include="Controls\MyRadioButton.xaml.vb">
       <DependentUpon>MyRadioButton.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Controls\MyRailButton.xaml.vb">
+      <DependentUpon>MyRailButton.xaml</DependentUpon>
     </Compile>
     <Compile Include="FormMain.xaml.vb">
       <DependentUpon>FormMain.xaml</DependentUpon>
@@ -654,6 +670,10 @@
     <None Include="Resources\Custom.xaml">
       <SubType>Designer</SubType>
     </None>
+    <Page Include="Pages\PageLink\PageLinkLeft.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="Pages\PageLink\PageLinkMain.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -661,6 +681,10 @@
     <Page Include="Pages\PageOther\PageOtherHelpDetail.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Pages\PageInstance\PageInstanceSeed.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
     </Page>
     <Page Include="Pages\PageInstance\PageInstanceTranslate.xaml">
       <Generator>MSBuild:Compile</Generator>
@@ -675,6 +699,14 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Pages\PageOther\PageOtherAI.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Pages\PageWardrobe\PageWardrobeLeft.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Pages\PageWardrobe\PageWardrobe.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
@@ -806,27 +838,14 @@
     <Compile Include="Pages\PageDownload\PageDownloadUpload.xaml.vb">
       <DependentUpon>PageDownloadUpload.xaml</DependentUpon>
     </Compile>
-    <Page Include="Pages\PageInstance\PageInstanceServer.xaml">
+    <Page Include="Pages\PageDownload\PageDownloadBedrock.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Compile Include="Pages\PageInstance\PageInstanceServer.xaml.vb">
-      <DependentUpon>PageInstanceServer.xaml</DependentUpon>
+    <Compile Include="Pages\PageDownload\PageDownloadBedrock.xaml.vb">
+      <DependentUpon>PageDownloadBedrock.xaml</DependentUpon>
     </Compile>
-    <Page Include="Pages\PageInstance\PageInstanceShare.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Compile Include="Pages\PageInstance\PageInstanceShare.xaml.vb">
-      <DependentUpon>PageInstanceShare.xaml</DependentUpon>
-    </Compile>
-    <Page Include="Pages\PageOther\PageOtherServers.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Compile Include="Pages\PageOther\PageOtherServers.xaml.vb">
-      <DependentUpon>PageOtherServers.xaml</DependentUpon>
-    </Compile>
+    <Compile Include="Modules\Minecraft\ModBedrock.vb" />
     <Page Include="Pages\PageOther\PageOtherStats.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -840,13 +859,6 @@
     </Page>
     <Compile Include="Pages\PageInstance\PageInstanceConfig.xaml.vb">
       <DependentUpon>PageInstanceConfig.xaml</DependentUpon>
-    </Compile>
-<Page Include="Pages\PageOther\PageOtherChat.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Compile Include="Pages\PageOther\PageOtherChat.xaml.vb">
-      <DependentUpon>PageOtherChat.xaml</DependentUpon>
     </Compile>
     <Page Include="Pages\PageInstance\PageInstanceMod.xaml">
       <SubType>Designer</SubType>
@@ -908,7 +920,6 @@
     <Compile Include="Modules\Base\ModAnimation.vb" />
     <Compile Include="Modules\Base\MyBitmap.vb" />
     <Compile Include="Modules\ModMain.vb" />
-    <Compile Include="Modules\ModServerEndpoints.vb" />
     <Compile Include="Modules\Base\ModBase.vb" />
     <Compile Include="My Project\AssemblyInfo.vb">
       <SubType>Code</SubType>
@@ -973,6 +984,9 @@
     <EmbeddedResource Include="Resources\Litematic\portal.litematic">
       <LogicalName>PCL.Litematic.portal.litematic</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Resources\SeedMap\gentool.exe">
+      <LogicalName>PCL.SeedMap.gentool.exe</LogicalName>
+    </EmbeddedResource>
     <None Include="Resources\Newtonsoft.Json.dll" />
   </ItemGroup>
   <ItemGroup>
@@ -996,6 +1010,9 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Images\Skins\Alex.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Images\Skins\Elytra.png" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Images\Themes\5.png" />

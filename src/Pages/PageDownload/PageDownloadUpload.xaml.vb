@@ -9,7 +9,8 @@ Public Class PageDownloadUpload
             New KeyValuePair(Of String, String)("pack", "上传整合包"),
             New KeyValuePair(Of String, String)("resourcepack", "上传资源包"),
             New KeyValuePair(Of String, String)("datapack", "上传数据包"),
-            New KeyValuePair(Of String, String)("shader", "上传光影包")
+            New KeyValuePair(Of String, String)("shader", "上传光影包"),
+            New KeyValuePair(Of String, String)("map", "上传地图")
         }
         For Each KV As KeyValuePair(Of String, String) In Types
             Dim Btn As New MyButton() With {.Text = KV.Value, .Width = 122, .Height = 36, .Margin = New Thickness(0, 0, 10, 10)}

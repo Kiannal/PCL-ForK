@@ -52,15 +52,26 @@ Public Class PageLinkMain
         AddHandler TcTimer.Tick, AddressOf TcTick
     End Sub
 
+    Private Sub UpdateLinkLeft(Status As String, Title As String, Desc As String,
+                               Optional Host As String = "", Optional Code As String = "", Optional Count As Integer = 0)
+        If FrmLinkLeft IsNot Nothing Then FrmLinkLeft.SetLinkState(Status, Title, Desc, Host, Code, Count)
+    End Sub
+
+    Private Sub ShowGuide()
+        PanTcRoom.Visibility = Visibility.Collapsed
+        PanTcGuide.Visibility = Visibility.Visible
+    End Sub
+
     Private Sub NormalizeTcPage()
         BtnTcCreate.IsEnabled = True
         BtnTcJoin.IsEnabled = True
         If TcState = "host-ok" OrElse TcState = "guest-ok" OrElse TcState = "host-scanning" OrElse TcState = "host-starting" OrElse TcState = "guest-connecting" OrElse TcState = "guest-starting" Then Return
-        PanTcRoom.Visibility = Visibility.Collapsed
+        ShowGuide()
         TcRoom = ""
         TcState = "waiting"
         TcTimer.Stop()
-        LabTcHint.Text = "点击左侧「创建房间」或「加入房间」开始联机。"
+        LabTcHint.Text = "点击「创建房间」或「加入房间」开始联机。"
+        UpdateLinkLeft("未连接", "尚未加入房间", "点击右侧「创建房间」或「加入房间」，邀请码与房主信息会显示在这里。")
         If TcPort <> 0 Then
             Dim CurrentPort As Integer = TcPort
             RunInNewThread(Sub()
@@ -75,6 +86,7 @@ Public Class PageLinkMain
             Return
         End If
         LabTcHint.Text = "正在启动陶瓦联机组件……"
+        UpdateLinkLeft("准备中", "正在启动联机组件", "首次使用会自动下载陶瓦联机组件，请稍候。")
         RunInNewThread(
         Sub()
             Try
@@ -198,11 +210,12 @@ Public Class PageLinkMain
                     LabTcHint.Text = "陶瓦联机连接中断：" & Err
                     TcPort = 0
                     TcState = "exception"
-                    PanTcRoom.Visibility = Visibility.Collapsed
+                    ShowGuide()
                     TcRoom = ""
                     BtnTcCreate.IsEnabled = True
                     BtnTcJoin.IsEnabled = True
                     TcTimer.Stop()
+                    UpdateLinkLeft("已断开", "联机连接中断", Err)
                     Return
                 End If
                 UpdateTcUi(Json)
@@ -224,20 +237,24 @@ Public Class PageLinkMain
 
         Select Case State
             Case "waiting"
-                PanTcRoom.Visibility = Visibility.Collapsed
+                ShowGuide()
                 TcRoom = ""
                 TcTimer.Stop()
-                LabTcHint.Text = "点击左侧「创建房间」或「加入房间」开始联机。"
+                LabTcHint.Text = "点击「创建房间」或「加入房间」开始联机。"
+                UpdateLinkLeft("未连接", "尚未加入房间", "点击右侧「创建房间」或「加入房间」，邀请码与房主信息会显示在这里。")
             Case "host-scanning"
                 LabTcHint.Text = "正在扫描局域网世界……进入存档后按 Esc 选「对局域网开放」，检测到会自动继续。"
+                UpdateLinkLeft("扫描中", "正在扫描局域网世界", "进入存档后按 Esc 选择「对局域网开放」，检测到端口会自动创建房间。")
             Case "host-starting"
                 LabTcHint.Text = "正在创建房间……"
+                UpdateLinkLeft("创建中", "正在创建房间", "请稍候，房间创建完成后邀请码会显示在这里。")
             Case "host-ok"
                 TcRoom = Room
                 LabTcHint.Text = "房间已创建，把邀请码发给朋友。"
                 ShowRoom(If(HostName = "", "房主", HostName), Count, Room, "房主：本机局域网世界" & vbCrLf & "游戏版本：" & If(McInstanceSelected Is Nothing, "未选择", McInstanceSelected.Name))
             Case "guest-connecting", "guest-starting"
                 LabTcHint.Text = "正在加入房间……"
+                UpdateLinkLeft("加入中", "正在加入房间", "正在连接房主的房间，请稍候……")
             Case "guest-ok"
                 TcRoom = Room
                 LabTcHint.Text = "已加入房间，回到游戏多人列表进入「陶瓦联机大厅」。"
@@ -252,15 +269,17 @@ Public Class PageLinkMain
                     Case 4 : LabTcHint.Text = "房主已退出存档，房间自动关闭。"
                     Case Else : LabTcHint.Text = "联机出现异常（" & Type & "）。"
                 End Select
-                PanTcRoom.Visibility = Visibility.Collapsed
+                ShowGuide()
                 TcRoom = ""
                 TcTimer.Stop()
+                UpdateLinkLeft("已断开", "房间已断开", LabTcHint.Text)
             Case Else
                 LabTcHint.Text = "状态：" & State
         End Select
     End Sub
 
     Private Sub ShowRoom(HostName As String, Count As Integer, Room As String, WorldInfo As String)
+        PanTcGuide.Visibility = Visibility.Collapsed
         PanTcRoom.Visibility = Visibility.Visible
         LabTcHost.Text = HostName
         LabTcAvatar.Text = If(String.IsNullOrWhiteSpace(HostName), "?", HostName.Substring(0, 1).ToUpper())
@@ -268,6 +287,8 @@ Public Class PageLinkMain
         LabTcCode.Text = "邀请码：" & Room
         LabTcWorld.Text = WorldInfo
         BtnTcCopy.IsEnabled = Room <> ""
+        Dim IsHost As Boolean = TcState = "host-ok"
+        UpdateLinkLeft(If(IsHost, "已创建", "已加入"), If(IsHost, "我的房间", "已加入房间"), "把邀请码发给朋友，对方在右侧输入后即可加入。", HostName, Room, Count)
     End Sub
 
     Private Sub TcCopyRoom()
@@ -280,13 +301,18 @@ Public Class PageLinkMain
         If TcPort = 0 Then Return
         Dim CurrentPort As Integer = TcPort
         TcTimer.Stop()
-        PanTcRoom.Visibility = Visibility.Collapsed
+        ShowGuide()
         TcRoom = ""
         LabTcHint.Text = "正在退出房间……"
+        UpdateLinkLeft("退出中", "正在退出房间", "正在断开当前联机房间，请稍候……")
         RunInNewThread(
         Sub()
             ModTerracotta.ResetState(CurrentPort)
-            RunInUi(Sub() LabTcHint.Text = "已退出房间。点击左侧「创建房间」或「加入房间」重新开始。")
+            RunInUi(
+            Sub()
+                LabTcHint.Text = "已退出房间。点击「创建房间」或「加入房间」重新开始。"
+                UpdateLinkLeft("未连接", "尚未加入房间", "已退出房间，点击右侧「创建房间」或「加入房间」重新开始。")
+            End Sub)
         End Sub, "Tc Leave")
     End Sub
 

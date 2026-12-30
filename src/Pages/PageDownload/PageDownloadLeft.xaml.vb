@@ -13,6 +13,7 @@
         InitializeComponent()
         If Not RestrictMcDownload Then Return
         ItemInstall.Visibility = Visibility.Collapsed
+        ItemBedrock.Visibility = Visibility.Collapsed
         LabResource.Visibility = Visibility.Collapsed
         PageID = FormMain.PageSubType.DownloadMod
         ItemMod.Checked = True
@@ -21,7 +22,7 @@
     ''' <summary>
     ''' 勾选事件改变页面。
     ''' </summary>
-    Private Sub PageCheck(sender As FrameworkElement, e As RouteEventArgs) Handles ItemLitematicDownload.Check, ItemLitematic3D.Check, ItemMap.Check, ItemInstall.Check, ItemMod.Check, ItemPack.Check, ItemSkin.Check, ItemResourcePack.Check, ItemShader.Check, ItemDataPack.Check
+    Private Sub PageCheck(sender As FrameworkElement, e As RouteEventArgs) Handles ItemLitematicDownload.Check, ItemLitematic3D.Check, ItemMap.Check, ItemInstall.Check, ItemBedrock.Check, ItemMod.Check, ItemPack.Check, ItemSkin.Check, ItemResourcePack.Check, ItemShader.Check, ItemDataPack.Check
         '尚未初始化控件属性时，sender.Tag 为 Nothing，会导致切换到页面 0
         '若使用 IsLoaded，则会导致模拟点击不被执行（模拟点击切换页面时，控件的 IsLoaded 为 False）
         If sender.Tag IsNot Nothing Then PageChange(Val(sender.Tag))
@@ -52,9 +53,12 @@
                 ModMain.PclSourceType = "map"
                 If FrmDownloadMap Is Nothing Then FrmDownloadMap = New PageDownloadMap
                 Return FrmDownloadMap
-            Case CType(7, FormMain.PageSubType)
+            Case FormMain.PageSubType.DownloadSkin
                 If FrmOtherSkin Is Nothing Then FrmOtherSkin = New PageOtherSkin
                 Return FrmOtherSkin
+            Case FormMain.PageSubType.DownloadBedrock
+                If FrmDownloadBedrock Is Nothing Then FrmDownloadBedrock = New PageDownloadBedrock
+                Return FrmDownloadBedrock
             Case FormMain.PageSubType.DownloadLitematic
                 If FrmOtherLitematic Is Nothing Then FrmOtherLitematic = New PageOtherLitematic
                 Return FrmOtherLitematic
@@ -163,8 +167,11 @@
                     FrmDownloadDataPack.PageLoaderRestart()
                 End If
                 ItemDataPack.Checked = True
-            Case CType(7, FormMain.PageSubType)
+            Case FormMain.PageSubType.DownloadSkin
                 ItemSkin.Checked = True
+            Case FormMain.PageSubType.DownloadBedrock
+                If FrmDownloadBedrock IsNot Nothing Then FrmDownloadBedrock.RefreshStatus()
+                ItemBedrock.Checked = True
         End Select
         Hint("正在刷新……", Log:=False)
     End Sub

@@ -269,11 +269,6 @@
                         <local:MyCheckBox Height="28" Text="禁用 LWJGL Unsafe Agent" local:SettingService.Key="VersionAdvanceDisableLUA"
                                           ToolTip="是否使用 LWJGL Unsafe Agent 修复 LWJGL 3.4.1 的一个性能问题。&#xa;详见：https://github.com/HMCL-dev/lwjgl-unsafe-agent" />
                     </StackPanel>
-                    <local:MyHint Grid.Row="9" Grid.ColumnSpan="3" Margin="0,12,0,0" Theme="Blue" Text="没有自己的服务器也能开服：直接用 PCL-ForK 提供的服务器，下面的按钮会启动并打开服务器管理。" />
-                    <StackPanel Grid.Row="10" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="0,10,0,0">
-                        <local:MyButton x:Name="BtnStartMyServer" Height="30" MinWidth="130" Padding="13,0" Margin="0,0,10,0" Text="一键开服" ColorType="Highlight" />
-                        <local:MyButton x:Name="BtnOpenServerManage" Height="30" MinWidth="130" Padding="13,0" Text="打开服务器管理" />
-                    </StackPanel>
                 </Grid>
             </local:MyCard>
             <local:MyCard Margin="0,0,0,15" Title="便捷工具" CanSwap="True">

@@ -91,14 +91,14 @@
         IsLoad = True
         '初次加载限定
         If MainTextBlock Is Nothing Then
-            MainTextBlock = New TextBlock With {.HorizontalAlignment = HorizontalAlignment.Left, .VerticalAlignment = VerticalAlignment.Top, .Margin = New Thickness(20, 15, 0, 0), .FontWeight = FontWeights.Bold, .FontSize = 14, .IsHitTestVisible = False}
+            MainTextBlock = New TextBlock With {.HorizontalAlignment = HorizontalAlignment.Left, .VerticalAlignment = VerticalAlignment.Top, .Margin = New Thickness(20, 11, 0, 0), .FontWeight = FontWeights.Bold, .FontSize = 14, .IsHitTestVisible = False}
             MainTextBlock.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrush1")
             MainTextBlock.SetBinding(TextBlock.TextProperty, New Binding("Title") With {.Source = Me, .Mode = BindingMode.OneWay})
             MainGrid.Children.Add(MainTextBlock)
         End If
         TitleAccent = New Shapes.Rectangle With {
             .Width = 3, .Height = 14, .RadiusX = 1.5, .RadiusY = 1.5, .HorizontalAlignment = HorizontalAlignment.Left,
-            .VerticalAlignment = VerticalAlignment.Top, .Margin = New Thickness(10, 17, 0, 0), .IsHitTestVisible = False}
+            .VerticalAlignment = VerticalAlignment.Top, .Margin = New Thickness(10, 15, 0, 0), .IsHitTestVisible = False}
         TitleAccent.SetResourceReference(Shapes.Rectangle.FillProperty, "ColorBrush3")
         MainGrid.Children.Add(TitleAccent)
         TitleLine = New Shapes.Rectangle With {
@@ -111,7 +111,7 @@
         TitleLine.Visibility = ShowTitle
         If CanSwap OrElse SwapControl IsNot Nothing Then
             If SwapControl Is Nothing AndAlso Children.Count > 3 Then SwapControl = Children(3)
-            MainSwap = New Shapes.Path With {.HorizontalAlignment = HorizontalAlignment.Right, .Stretch = Stretch.Uniform, .Height = 6, .Width = 10, .VerticalAlignment = VerticalAlignment.Top, .Margin = New Thickness(0, 20, 18, 0), .Data = New GeometryConverter().ConvertFromString("M2,4 l-2,2 10,10 10,-10 -2,-2 -8,8 -8,-8 z"), .RenderTransform = New RotateTransform(180), .RenderTransformOrigin = New Point(0.5, 0.5)}
+            MainSwap = New Shapes.Path With {.HorizontalAlignment = HorizontalAlignment.Right, .Stretch = Stretch.Uniform, .Height = 6, .Width = 10, .VerticalAlignment = VerticalAlignment.Top, .Margin = New Thickness(0, 19, 18, 0), .Data = New GeometryConverter().ConvertFromString("M2,4 l-2,2 10,10 10,-10 -2,-2 -8,8 -8,-8 z"), .RenderTransform = New RotateTransform(180), .RenderTransformOrigin = New Point(0.5, 0.5)}
             MainSwap.SetResourceReference(Shapes.Path.FillProperty, "ColorBrush1")
             MainGrid.Children.Add(MainSwap)
         End If

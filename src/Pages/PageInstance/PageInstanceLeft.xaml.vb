@@ -9,7 +9,6 @@ Public Class PageInstanceLeft
     Public Shared Instance As McInstance = Nothing
 
     Private Sub PageInstanceLeft_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
-        RefreshServerItem()
         PageSetupUI.HiddenRefresh()
     End Sub
 
@@ -26,18 +25,6 @@ Public Class PageInstanceLeft
 #Region "页面切换"
 
     ''' <summary>
-    ''' 只有点过「一键开服」之后才在版本设置里展示服务器管理子页面。
-    ''' </summary>
-    Public Sub RefreshServerItem()
-        Try
-            If ItemMyServer Is Nothing Then Return
-            ItemMyServer.Visibility = If(Settings.Get(Of Boolean)("InstanceServerEnabled"), Visibility.Visible, Visibility.Collapsed)
-        Catch ex As Exception
-            Logger.Warn(ex, "刷新服务器管理子页面失败")
-        End Try
-    End Sub
-
-    ''' <summary>
     ''' 当前页面的编号。从 0 开始计算。
     ''' </summary>
     Public PageID As FormMain.PageSubType = FormMain.PageSubType.Default
@@ -45,7 +32,7 @@ Public Class PageInstanceLeft
     ''' <summary>
     ''' 勾选事件改变页面。
     ''' </summary>
-    Private Sub PageCheck(sender As FrameworkElement, e As RouteEventArgs) Handles ItemOverall.Check, ItemMod.Check, ItemModDisabled.Check, ItemSetup.Check, ItemModify.Check, ItemExport.Check, ItemFile.Check, ItemTranslate.Check, ItemUpload.Check, ItemDownload.Check, ItemResourcePack.Check, ItemShaderPack.Check, ItemDataPack.Check, ItemConfig.Check, ItemShare.Check, ItemMyServer.Check
+    Private Sub PageCheck(sender As FrameworkElement, e As RouteEventArgs) Handles ItemOverall.Check, ItemMod.Check, ItemModDisabled.Check, ItemSetup.Check, ItemModify.Check, ItemExport.Check, ItemFile.Check, ItemTranslate.Check, ItemSeed.Check, ItemUpload.Check, ItemDownload.Check, ItemResourcePack.Check, ItemShaderPack.Check, ItemDataPack.Check, ItemConfig.Check
         '尚未初始化控件属性时，sender.Tag 为 Nothing，会导致切换到页面 0
         '若使用 IsLoaded，则会导致模拟点击不被执行（模拟点击切换页面时，控件的 IsLoaded 为 False）
         If sender.Tag IsNot Nothing Then PageChange(Val(sender.Tag))
@@ -75,9 +62,6 @@ Public Class PageInstanceLeft
             Case FormMain.PageSubType.InstanceConfig
                 If FrmInstanceConfig Is Nothing Then FrmInstanceConfig = New PageInstanceConfig
                 Return FrmInstanceConfig
-            Case FormMain.PageSubType.InstanceShare
-                If FrmInstanceShare Is Nothing Then FrmInstanceShare = New PageInstanceShare
-                Return FrmInstanceShare
             Case FormMain.PageSubType.InstanceExport
                 If FrmInstanceExport Is Nothing Then FrmInstanceExport = New PageInstanceExport
                 Return FrmInstanceExport
@@ -87,6 +71,9 @@ Public Class PageInstanceLeft
             Case FormMain.PageSubType.InstanceTranslate
                 If FrmInstanceTranslate Is Nothing Then FrmInstanceTranslate = New PageInstanceTranslate
                 Return FrmInstanceTranslate
+            Case FormMain.PageSubType.InstanceSeed
+                If FrmInstanceSeed Is Nothing Then FrmInstanceSeed = New PageInstanceSeed
+                Return FrmInstanceSeed
             Case FormMain.PageSubType.InstanceModify
                 If FrmDownloadModify Is Nothing Then FrmDownloadModify = New PageDownloadModify
                 Return FrmDownloadModify
@@ -98,9 +85,6 @@ Public Class PageInstanceLeft
                 PageInstancePack.Mode = 1
                 If FrmInstancePack Is Nothing Then FrmInstancePack = New PageInstancePack
                 Return FrmInstancePack
-            Case FormMain.PageSubType.InstanceServer
-                If FrmInstanceServer Is Nothing Then FrmInstanceServer = New PageInstanceServer
-                Return FrmInstanceServer
             Case FormMain.PageSubType.InstanceDataPack
                 PageInstancePack.Mode = 2
                 If FrmInstancePack Is Nothing Then FrmInstancePack = New PageInstancePack

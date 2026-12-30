@@ -1289,10 +1289,14 @@ Retry:
 
 
     Private Sub McLaunchJava(Task As LoaderTask(Of Integer, Integer))
-        Try
-            ScanSaveHealth()
-        Catch ex As Exception
-        End Try
+        '存档体检不参与启动关键路径，放到后台线程执行
+        RunInNewThread(
+        Sub()
+            Try
+                ScanSaveHealth()
+            Catch ex As Exception
+            End Try
+        End Sub, "Save Health Scan")
         McLaunchJavaSelected = SelectOrDownloadJava(McInstanceSelected, True, Task.CreateCancellationToken, Task.CreateSyncProgressProvider)
         If Task.IsCanceled Then Return
         If McLaunchJavaSelected Is Nothing Then Throw New OperationCanceledException 'SelectOrDownloadJava 已经会给予适当的提示
@@ -1909,6 +1913,13 @@ NextInstance:
 #Region "启动与前后处理"
 
     Private Sub McLaunchPrerun()
+
+        '支持库文件已在此前的补全文件阶段验证完毕，提前写入校验缓存以加快后续启动
+        Try
+            If Not McLibHashCheckValid(McInstanceSelected) Then McLibHashCheckSave(McInstanceSelected)
+        Catch ex As Exception
+            Logger.Warn(ex, "提前写入支持库校验缓存失败")
+        End Try
 
         '启动前自动备份存档
         ModConvenience.AutoBackupSaves(McInstanceSelected)

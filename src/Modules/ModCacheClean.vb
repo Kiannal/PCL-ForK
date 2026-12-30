@@ -61,51 +61,6 @@ Public Module ModCacheClean
         Return Removed
     End Function
 
-    Private Const WallpaperMaxBytes As Long = 350L * 1024 * 1024
-    Private Const WallpaperMinDays As Integer = 3
-
-    ''' <summary>
-    ''' 内置视频壁纸体积过大时，删掉当前未使用且放置超过三天的文件；正在使用的和清单文件永远保留。
-    ''' </summary>
-    Public Sub CleanWallpapers()
-        Try
-            Dim Dir As String = ModWallpaperDefaults.WallpaperFolder
-            If Not Directory.Exists(Dir) Then Return
-            Dim Keep As String = Settings.Get(Of String)("UiBackgroundVideo")
-            Dim KeepName As String = If(String.IsNullOrEmpty(Keep), "", IO.Path.GetFileName(Keep))
-            Dim Files As New List(Of FileInfo)
-            Dim Total As Long = 0
-            For Each F As String In Directory.GetFiles(Dir)
-                Dim Name As String = IO.Path.GetFileName(F)
-                If Name.EndsWith(".json", StringComparison.OrdinalIgnoreCase) Then Continue For
-                If Name = KeepName Then Continue For
-                Try
-                    Dim Fi As New FileInfo(F)
-                    Total += Fi.Length
-                    Files.Add(Fi)
-                Catch
-                End Try
-            Next
-            If Total <= WallpaperMaxBytes Then Return
-            Dim Expired As Date = Date.Now.AddDays(-WallpaperMinDays)
-            Dim Removed As Integer = 0
-            Dim Freed As Long = 0
-            For Each Fi In Files.Where(Function(F) F.LastWriteTime < Expired).OrderByDescending(Function(F) F.Length)
-                If Total <= WallpaperMaxBytes Then Exit For
-                Try
-                    Freed += Fi.Length
-                    Total -= Fi.Length
-                    Fi.Delete()
-                    Removed += 1
-                Catch
-                End Try
-            Next
-            If Removed > 0 Then Logger.Info($"[缓存] 清理未使用的视频壁纸 {Removed} 个，释放 {Freed / 1048576.0:0.0} MB")
-        Catch ex As Exception
-            Logger.Warn(ex, "清理视频壁纸失败")
-        End Try
-    End Sub
-
     ''' <summary>
     ''' 清理临时目录下的图片缓存：先删过期文件，再按总大小上限淘汰最旧的。
     ''' </summary>

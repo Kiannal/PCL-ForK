@@ -1,0 +1,214 @@
+<local:MyPageRight
+    x:Class="PageInstanceSeed"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:PCL">
+
+    <Grid Margin="14,8,14,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- 顶部工具条 -->
+        <Border CornerRadius="14" Padding="14,12,14,4" Background="{DynamicResource ColorBrushCard}"
+                BorderBrush="{DynamicResource ColorBrushGlassBorder}" BorderThickness="1">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="28" ShadowDepth="8" Direction="270" Color="#1F2733" Opacity="0.16" />
+            </Border.Effect>
+            <StackPanel>
+                <WrapPanel Orientation="Horizontal">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,10,8" VerticalAlignment="Center">
+                        <TextBlock Text="种子" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="13" Foreground="{DynamicResource ColorBrushGray3}" />
+                        <local:MyTextBox x:Name="TextSeed" Height="32" Width="180" HintText="输入种子（数字或文字）" />
+                    </StackPanel>
+                    <local:MyComboBox x:Name="ComboVersion" Height="32" Margin="0,0,8,8" VerticalAlignment="Center" />
+                    <local:MyComboBox x:Name="ComboDimension" Height="32" Margin="0,0,8,8" VerticalAlignment="Center">
+                        <local:MyComboBoxItem Content="主世界" Tag="0" />
+                        <local:MyComboBoxItem Content="下界" Tag="-1" />
+                        <local:MyComboBoxItem Content="末地" Tag="1" />
+                    </local:MyComboBox>
+                    <local:MyComboBox x:Name="ComboRange" Height="32" Margin="0,0,10,8" VerticalAlignment="Center">
+                        <local:MyComboBoxItem Content="半径 256" Tag="256" />
+                        <local:MyComboBoxItem Content="半径 512" Tag="512" />
+                        <local:MyComboBoxItem Content="半径 1024" Tag="1024" />
+                        <local:MyComboBoxItem Content="半径 2048" Tag="2048" />
+                        <local:MyComboBoxItem Content="半径 4096" Tag="4096" />
+                        <local:MyComboBoxItem Content="半径 8192" Tag="8192" />
+                        <local:MyComboBoxItem Content="半径 16384" Tag="16384" />
+                        <local:MyComboBoxItem Content="半径 32768" Tag="32768" />
+                    </local:MyComboBox>
+                    <local:MyButton x:Name="BtnLoad" Height="32" MinWidth="96" Padding="16,0,16,0" Margin="0,0,8,8" VerticalAlignment="Center"
+                                    Text="生成地图" ColorType="Primary" />
+                    <local:MyButton x:Name="BtnReadSave" Height="32" Padding="13,0,13,0" Margin="0,0,0,8" VerticalAlignment="Center" Text="从存档读取种子" />
+                </WrapPanel>
+                <WrapPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <TextBlock Text="中心 X" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12" Foreground="{DynamicResource ColorBrushGray3}" />
+                        <local:MyTextBox x:Name="TextCenterX" Height="26" Width="76" Text="0" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <TextBlock Text="中心 Z" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12" Foreground="{DynamicResource ColorBrushGray3}" />
+                        <local:MyTextBox x:Name="TextCenterZ" Height="26" Width="76" Text="0" />
+                    </StackPanel>
+                    <local:MyButton x:Name="BtnCenterLoad" Height="26" Padding="11,0,11,0" Margin="0,0,8,0" VerticalAlignment="Center" Text="按中心重新加载" />
+                    <local:MyButton x:Name="BtnCubiomes" Height="26" Padding="11,0,11,0" Margin="0,0,8,0" VerticalAlignment="Center" Text="Cubiomes 查看器" />
+                    <TextBlock Text="拖动平移 · 滚轮缩放 · 右键以该点为中心重载" VerticalAlignment="Center" FontSize="11.5"
+                               Foreground="{DynamicResource ColorBrushGray3}" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- 地图 + 侧栏 -->
+        <Grid Grid.Row="1" Margin="0,10,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="232" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 地图画布 -->
+            <Border CornerRadius="14" ClipToBounds="True" Background="#F4F7FB" BorderThickness="1"
+                    BorderBrush="{DynamicResource ColorBrushGlassBorder}">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="28" ShadowDepth="8" Direction="270" Color="#1F2733" Opacity="0.16" />
+                </Border.Effect>
+                <Grid x:Name="PanMap" ClipToBounds="True" Background="#EAF0F7">
+                    <Grid x:Name="MapContent" RenderTransformOrigin="0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+                        <Grid.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform x:Name="MapScale" ScaleX="1" ScaleY="1" />
+                                <TranslateTransform x:Name="MapOffset" X="0" Y="0" />
+                            </TransformGroup>
+                        </Grid.RenderTransform>
+                        <Image x:Name="ImgMap" Stretch="None" RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                        <Canvas x:Name="PanMarkers" />
+                    </Grid>
+
+                    <!-- 左上信息卡 -->
+                    <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12" Padding="10,6,12,6" CornerRadius="10"
+                            Background="#F0FFFFFF" IsHitTestVisible="False" MaxWidth="280">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="12" ShadowDepth="2" Direction="270" Color="#1F2733" Opacity="0.14" />
+                        </Border.Effect>
+                        <StackPanel>
+                            <TextBlock x:Name="LabInfo" FontSize="12.5" FontWeight="SemiBold" Foreground="#1F2733"
+                                       TextTrimming="CharacterEllipsis" Text="输入种子后生成地图" />
+                            <TextBlock x:Name="LabSub" FontSize="10.5" Foreground="#6B7A8C" Margin="0,2,0,0"
+                                       TextTrimming="CharacterEllipsis" Text="支持数字与文字种子" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 右上缩放 -->
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12" CornerRadius="10" Padding="3"
+                            Background="#F0FFFFFF">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="12" ShadowDepth="2" Direction="270" Color="#1F2733" Opacity="0.14" />
+                        </Border.Effect>
+                        <StackPanel Orientation="Horizontal">
+                            <local:MyButton x:Name="BtnZoomOut" Height="26" Width="30" Padding="0" Margin="0,0,2,0" Text="−" ToolTip="缩小" />
+                            <local:MyButton x:Name="BtnZoomIn" Height="26" Width="30" Padding="0" Margin="0,0,2,0" Text="＋" ToolTip="放大" />
+                            <local:MyButton x:Name="BtnReset" Height="26" Padding="9,0,9,0" Text="复位" ToolTip="重置视野" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 左下坐标 / 生物群系 -->
+                    <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12" Padding="10,5,12,5" CornerRadius="10"
+                            Background="#F0FFFFFF" IsHitTestVisible="False">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="12" ShadowDepth="2" Direction="270" Color="#1F2733" Opacity="0.14" />
+                        </Border.Effect>
+                        <TextBlock x:Name="LabStatus" FontSize="12" Foreground="#2A3442" Text="移动鼠标查看坐标与生物群系" />
+                    </Border>
+
+                    <!-- 右下复制传送指令 -->
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="12" CornerRadius="10" Padding="3" Background="#F0FFFFFF">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="12" ShadowDepth="2" Direction="270" Color="#1F2733" Opacity="0.14" />
+                        </Border.Effect>
+                        <local:MyButton x:Name="BtnCopyTp" Height="26" Padding="10,0,10,0" Text="复制传送指令" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- 侧栏：图层 + 结构列表 -->
+            <Border Grid.Column="2" CornerRadius="14" Background="{DynamicResource ColorBrushCard}"
+                    BorderBrush="{DynamicResource ColorBrushGlassBorder}" BorderThickness="1">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="28" ShadowDepth="8" Direction="270" Color="#1F2733" Opacity="0.16" />
+                </Border.Effect>
+                <Grid Margin="12,12,12,10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <TextBlock x:Name="BtnShowAll" Text="全选" FontSize="11.5" Foreground="#1677FF" Cursor="Hand" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <TextBlock x:Name="BtnShowNone" Text="清空" FontSize="11.5" Foreground="#6B7A8C" Cursor="Hand" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Rectangle Width="3" Height="14" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource ColorBrush3}" VerticalAlignment="Center" />
+                            <TextBlock Text="图层" FontSize="14" FontWeight="SemiBold" Margin="7,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource ColorBrush1}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <WrapPanel Grid.Row="1" x:Name="PanFilters" Margin="0,0,0,2" />
+
+                    <Rectangle Grid.Row="2" Height="1" Fill="{DynamicResource ColorBrushGray6}" Margin="0,6,0,8" />
+
+                    <DockPanel Grid.Row="3" Margin="0,0,0,6">
+                        <TextBlock x:Name="LabCount" DockPanel.Dock="Right" Text="" FontSize="11" VerticalAlignment="Center" Foreground="#8A97A6" />
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Rectangle Width="3" Height="14" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource ColorBrush3}" VerticalAlignment="Center" />
+                            <TextBlock Text="结构点" FontSize="14" FontWeight="SemiBold" Margin="7,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource ColorBrush1}" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <ListBox Grid.Row="4" x:Name="ListStructures" Background="Transparent" BorderThickness="0"
+                             FontSize="12" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Margin" Value="0,0,0,2" />
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="Bd" CornerRadius="8" Padding="7,5" Background="Transparent">
+                                                <ContentPresenter />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="#0F1677FF" />
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="#1C1677FF" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse Width="9" Height="9" Fill="{Binding ColorBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="Medium" Foreground="#1F2733" />
+                                        <TextBlock Text="{Binding Coords}" FontSize="10.5" Foreground="#8A97A6" Margin="0,1,0,0" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</local:MyPageRight>

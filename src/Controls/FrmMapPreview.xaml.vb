@@ -26,7 +26,7 @@ Public Class FrmMapPreview
         Else
             ImgCover.Source = CoverUrl
         End If
-        If IsExternal Then BtnDownload.Text = "打开原站"
+        If IsExternal Then BtnDownload.Text = "前往下载页"
         AddHandler BtnDownload.Click, AddressOf DoDownloadClick
         AddHandler BtnClose.Click, AddressOf DoCloseClick
         AddHandler MouseLeftButtonDown, AddressOf DoDragMove

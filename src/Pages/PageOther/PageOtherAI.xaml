@@ -4,9 +4,28 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="clr-namespace:PCL">
 
-    <Grid Margin="25,10,25,20">
-        <local:MyCard Title="对话">
-            <local:MyAIChat Margin="16,46,16,14" />
-        </local:MyCard>
+    <Grid Margin="24,8,24,20">
+        <Border CornerRadius="14" Padding="20,16,20,16" MaxWidth="880" HorizontalAlignment="Stretch"
+                Background="{DynamicResource ColorBrushCard}" BorderBrush="{DynamicResource ColorBrushGlassBorder}" BorderThickness="1">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="30" ShadowDepth="8" Direction="270" Color="#1F2733" Opacity="0.18" />
+            </Border.Effect>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <!-- 卡片标题行 -->
+                <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
+                    <Path Data="M12 2l2.2 5.6L20 9.8l-5.8 2.2L12 18l-2.2-6L4 9.8l5.8-2.2L12 2zm7 12l1.2 3L23 18l-2.8 1L19 22l-1.2-3L15 18l2.8-1L19 14z"
+                          Width="20" Height="20" Stretch="Uniform" Fill="{DynamicResource ColorBrush3}" VerticalAlignment="Center" />
+                    <TextBlock Text="AI 助手" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush1}"
+                               VerticalAlignment="Center" Margin="8,0,0,0" />
+                    <TextBlock Text="输入消息开始对话，或输入「打开皮肤库」「打开投影」快速操作" FontSize="12"
+                               Foreground="{DynamicResource ColorBrushGray3}" VerticalAlignment="Center" Margin="12,1,0,0" />
+                </StackPanel>
+                <local:MyAIChat Grid.Row="1" />
+            </Grid>
+        </Border>
     </Grid>
 </local:MyPageRight>

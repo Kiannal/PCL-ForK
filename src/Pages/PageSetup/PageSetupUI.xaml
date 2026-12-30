@@ -116,16 +116,6 @@
                         <local:MyButton x:Name="BtnBackgroundVideo" MinWidth="110" Text="选择视频" Padding="13,0" Margin="10,0,10,0" Grid.Column="2" />
                         <local:MyButton x:Name="BtnBackgroundWe" MinWidth="150" Text="同步 Wallpaper Engine" Padding="13,0" Grid.Column="3" />
                     </Grid>
-                    <Grid x:Name="PanBackgroundBuiltin" Height="28" Margin="0,0,0,10" Visibility="Collapsed">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="Name" />
-                            <ColumnDefinition />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left" Text="内置壁纸" Margin="0,0,25,0" />
-                        <TextBlock x:Name="LabBackgroundBuiltin" VerticalAlignment="Center" HorizontalAlignment="Left" Grid.Column="1" TextTrimming="CharacterEllipsis" Opacity="0.7" />
-                        <local:MyButton x:Name="BtnBackgroundBuiltin" MinWidth="110" Text="使用内置壁纸" Padding="13,0" Margin="10,0,10,0" Grid.Column="2" />
-                    </Grid>
                     <local:MyCheckBox x:Name="CheckBackgroundWeSync" local:SettingService.Key="UiBackgroundWeSync" Margin="-1,0,0,10" Height="22" Text="启动时自动同步 Wallpaper Engine 当前壁纸" />
                     <Grid x:Name="PanBackgroundSuit" Height="28" Margin="0,0,0,10" Visibility="Collapsed">
                         <Grid.ColumnDefinitions>

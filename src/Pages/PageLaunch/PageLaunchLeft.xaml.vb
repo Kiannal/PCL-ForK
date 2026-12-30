@@ -5,15 +5,24 @@ Public Class PageLaunchLeft
     '加载当前版本
     Private IsLoad As Boolean = False
     Private IsLoadFinished As Boolean = False
+    Private BedrockLaunching As Boolean = False
+    Private IsBedrockMode As Boolean = False
+    Private Const BedrockCubeLogo As String = "M21,16.5C21,16.88 20.79,17.21 20.47,17.38L12.57,21.82C12.41,21.94 12.21,22 12,22C11.79,22 11.59,21.94 11.43,21.82L3.53,17.38C3.21,17.21 3,16.88 3,16.5V7.5C3,7.12 3.21,6.79 3.53,6.62L11.43,2.18C11.59,2.06 11.79,2 12,2C12.21,2 12.41,2.06 12.57,2.18L20.47,6.62C20.79,6.79 21,7.12 21,7.5V16.5M12,4.15L6.04,7.5L12,10.85L17.96,7.5L12,4.15M5,15.91L11,19.29V12.58L5,9.2V15.91M19,15.91V9.2L13,12.58V19.29L19,15.91Z"
     Public Sub PageLaunchLeft_Loaded() Handles Me.Loaded
-        If IsLoad Then RefreshPage(True, False)
+        If IsLoad Then
+            RefreshPage(True, False)
+            UpdateSegmentThumb(False)
+            RefreshButtonsUI()
+            If IsBedrockMode Then ApplyLaunchMode(True)
+            Return
+        End If
 
         AprilPosTrans.X = 0
         AprilPosTrans.Y = 0
 
-        If IsLoad Then Return
         IsLoad = True
         AniControlEnabled += 1
+        AddHandler PanType.SizeChanged, Sub() UpdateSegmentThumb(False)
 
         '开始按钮
         AddHandler McInstanceListLoader.LoadingStateChanged, AddressOf RefreshButtonsUI
@@ -179,13 +188,21 @@ Public Class PageLaunchLeft
         PanLaunching.IsHitTestVisible = False
         LoadLaunching.State.LoadingState = MyLoading.MyLoadingState.Stop
         PanInput.Visibility = Visibility.Visible
-        AniStart({
-            AaOpacity(PanLaunching, -PanLaunching.Opacity, 150),
-            AaScaleTransform(PanLaunching, 0.8 - CType(PanLaunching.RenderTransform, ScaleTransform).ScaleX, 150,, New AniEaseOutFluent(AniEasePower.Weak)),
-            AaOpacity(PanInput, 1 - PanInput.Opacity, 250, 50),
-            AaScaleTransform(PanInput, 1 - CType(PanInput.RenderTransform, ScaleTransform).ScaleX, 300, 50, New AniEaseOutBack(AniEasePower.Weak)),
-            AaCode(Sub() PanInput.IsHitTestVisible = True, 200)
-        }, "Launch State Page", True)
+        Dim AniList As New List(Of AniData)
+        AniList.Add(AaOpacity(PanLaunching, -PanLaunching.Opacity, 150))
+        AniList.Add(AaScaleTransform(PanLaunching, 0.8 - CType(PanLaunching.RenderTransform, ScaleTransform).ScaleX, 150,, New AniEaseOutFluent(AniEasePower.Weak)))
+        AniList.Add(AaOpacity(PanInput, 1 - PanInput.Opacity, 250, 50))
+        AniList.Add(AaScaleTransform(PanInput, 1 - CType(PanInput.RenderTransform, ScaleTransform).ScaleX, 300, 50, New AniEaseOutBack(AniEasePower.Weak)))
+        AniList.Add(AaCode(AddressOf EnablePanInputHitTest, 200))
+        '淡出结束后折叠启动中卡片，避免其继续参与布局（此前会导致卡片底部多出白色空白）
+        AniList.Add(AaCode(AddressOf CollapseLaunchingIfHidden, 160))
+        AniStart(AniList, "Launch State Page", True)
+    End Sub
+    Private Sub EnablePanInputHitTest()
+        PanInput.IsHitTestVisible = True
+    End Sub
+    Private Sub CollapseLaunchingIfHidden()
+        If PanLaunching.Opacity < 0.01 Then PanLaunching.Visibility = Visibility.Collapsed
     End Sub
 
 #End Region
@@ -253,24 +270,31 @@ Public Class PageLaunchLeft
             '清除页面关联性
             If Not IsNothing(PageNew) AndAlso Not IsNothing(PageNew.Parent) Then PageNew.SetValue(ContentPresenter.ContentProperty, Nothing)
             If Anim Then
-                '动画
+                '方向感知的淡入淡出 + 横向滑动
+                Dim Direction As Double = If(LoginPageOrder(Type) < LoginPageOrder(PageCurrent), -1.0, 1.0)
                 Dispatcher.Invoke(
                 Sub()
-                    '执行动画
+                    AniStop("FrmLogin PageChange")
                     AniStart({
-                        AaOpacity(PanLogin, -PanLogin.Opacity, 100,, New AniEaseOutFluent),
+                        AaOpacity(PanLogin, -PanLogin.Opacity, 90, 0, New AniEaseInFluent(AniEasePower.Weak)),
+                        AaTranslateX(PanLogin, -8 * Direction - PanLoginTrans.X, 90, 0, New AniEaseInFluent(AniEasePower.Weak)),
                         AaCode(
                         Sub()
                             AniControlEnabled += 1
                             PanLogin.Children.Clear()
                             PanLogin.Children.Add(PageNew)
                             AniControlEnabled -= 1
-                        End Sub, 100),
-                        AaOpacity(PanLogin, 1, 100, 120, New AniEaseInFluent)
-                    }, "FrmLogin PageChange")
+                            PanLogin.Opacity = 0
+                            PanLoginTrans.X = 14 * Direction
+                        End Sub, 90),
+                        AaOpacity(PanLogin, 1, 220, 96, New AniEaseOutFluent(AniEasePower.Weak)),
+                        AaTranslateX(PanLogin, -14 * Direction, 300, 96, New AniEaseOutFluent(AniEasePower.Middle))
+                    }, "FrmLogin PageChange", True)
                 End Sub, DispatcherPriority.Render)
             Else
                 '无动画
+                PanLogin.Opacity = 1
+                PanLoginTrans.X = 0
                 AniControlEnabled += 1
                 PanLogin.Children.Clear()
                 PanLogin.Children.Add(PageNew)
@@ -376,12 +400,75 @@ UnknownType:
                 Logger.Error($"未知的登录页面：{LoginPageType}", LogBehavior.Toast)
                 GoTo UnknownType
         End Select
+        If IsBedrockMode Then
+            ApplyLaunchMode(True)
+            Return
+        End If
         '刷新页面
-        If PageCurrent = Type Then Return
+        If PageCurrent = Type Then
+            UpdateSegmentThumb(Anim)
+            Return
+        End If
         PageChange(Type, Anim).Reload(KeepInput)
         Dim Control As MyRadioButton = FindName("RadioLoginType" & Settings.Get(Of McLoginType)("LoginType"))
         If Control IsNot Nothing Then Control.Checked = True
+        UpdateSegmentThumb(Anim)
     End Sub
+
+    '================ 登录方式分段滑块与登录页切换动画 ================
+    Private SegmentThumbReady As Boolean = False
+    Private SegmentThumbPending As Boolean = False
+    ''' <summary>
+    ''' 将分段控制器的蓝色滑块移动到当前选中的登录方式。
+    ''' </summary>
+    Private Sub UpdateSegmentThumb(Optional Animate As Boolean = True)
+        Try
+            If PanType Is Nothing OrElse SegmentThumb Is Nothing OrElse PanType.Visibility <> Visibility.Visible Then Return
+            Dim Target As MyRadioButton = Nothing
+            If RadioLoginType5.Checked Then
+                Target = RadioLoginType5
+            ElseIf RadioLoginType0.Checked Then
+                Target = RadioLoginType0
+            ElseIf RadioLoginType3.Checked Then
+                Target = RadioLoginType3
+            End If
+            If Target Is Nothing Then Return
+            If Target.ActualWidth <= 0.1 Then
+                If Not IsLoaded OrElse SegmentThumbPending Then Return
+                SegmentThumbPending = True
+                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, New Action(
+                    Sub()
+                        SegmentThumbPending = False
+                        UpdateSegmentThumb(False)
+                    End Sub))
+                Return
+            End If
+            Dim Pos As Point = Target.TranslatePoint(New Point(0, 0), PanType)
+            Dim TargetX As Double = Pos.X
+            Dim TargetW As Double = Target.ActualWidth
+            AniStop("Segment Thumb")
+            If Not Animate OrElse Not SegmentThumbReady Then
+                SegmentThumbTrans.X = TargetX
+                SegmentThumb.Width = TargetW
+                SegmentThumbReady = True
+            ElseIf Math.Abs(SegmentThumbTrans.X - TargetX) > 0.1 OrElse Math.Abs(SegmentThumb.Width - TargetW) > 0.1 Then
+                AniStart({
+                    AaDouble(SegmentThumbTrans, TranslateTransform.XProperty, TargetX - SegmentThumbTrans.X, 280, 0, New AniEaseOutFluent(AniEasePower.Middle)),
+                    AaWidth(SegmentThumb, TargetW - SegmentThumb.Width, 280, 0, New AniEaseOutFluent(AniEasePower.Middle))
+                }, "Segment Thumb")
+            End If
+        Catch ex As Exception
+        End Try
+    End Sub
+    Private Function LoginPageOrder(Type As PageType) As Integer
+        Select Case Type
+            Case PageType.Ms, PageType.MsSkin : Return 0
+            Case PageType.Legacy : Return 1
+            Case PageType.Auth, PageType.AuthSkin : Return 2
+            Case PageType.Nide, PageType.NideSkin : Return 3
+            Case Else : Return 0
+        End Select
+    End Function
     Private Sub RadioLoginType_Change(sender As Object, raiseByMouse As Boolean) Handles RadioLoginType0.Check, RadioLoginType5.Check, RadioLoginType3.Check
         If Not raiseByMouse Then Return
         If sender Is RadioLoginType3 Then
@@ -650,12 +737,12 @@ Finish:
 
     '版本选择按钮
     Private Sub BtnVersion_Click() Handles BtnVersion.Click
-        If McLaunchLoader.State = LoadState.Loading Then Return
+        If McLaunchLoader.State = LoadState.Loading OrElse BedrockLaunching Then Return
         FrmMain.PageChange(FormMain.PageType.InstanceSelect)
     End Sub
     '启动按钮
     Public Sub LaunchButtonClick() Handles BtnLaunch.Click
-        If McLaunchLoader.State = LoadState.Loading OrElse Not BtnLaunch.IsEnabled OrElse
+        If McLaunchLoader.State = LoadState.Loading OrElse BedrockLaunching OrElse Not BtnLaunch.IsEnabled OrElse
             (FrmMain.PageRight IsNot Nothing AndAlso FrmMain.PageRight.PageState <> MyPageRight.PageStates.ContentStay AndAlso FrmMain.PageRight.PageState <> MyPageRight.PageStates.ContentEnter) Then Return
         '愚人节处理
         If IsAprilEnabled AndAlso Not IsAprilGiveup Then
@@ -669,19 +756,31 @@ Finish:
         End If
         '实际的启动
         If BtnLaunch.Text = "启动游戏" Then
-            McLaunchStart()
+            If IsBedrockMode AndAlso ModBedrock.SelectedLaunchVersion IsNot Nothing Then
+                LaunchBedrockSelected()
+            Else
+                McLaunchStart()
+            End If
         ElseIf BtnLaunch.Text = "下载游戏" Then
             FrmMain.PageChange(FormMain.PageType.Download, FormMain.PageSubType.DownloadInstall)
         End If
     End Sub
     Private BtnLaunchState As Integer = 0
     Private BtnLaunchInstance As McInstance = Nothing
+    Private BtnLaunchKey As String = ""
     Public Sub RefreshButtonsUI() Handles BtnLaunch.Loaded
         If Not BtnLaunch.IsLoaded Then Return
+        Dim Bedrock As ModBedrock.BedrockLocalVersion = ModBedrock.SelectedLaunchVersion
+        If Bedrock IsNot Nothing AndAlso Not Bedrock.Active AndAlso Not IO.Directory.Exists(Bedrock.FolderPath) Then
+            ModBedrock.SelectedLaunchVersion = Nothing
+            Bedrock = Nothing
+        End If
         '获取当前状态
         Dim CurrentState As Integer
         If (Not IsLoadFinished) OrElse McInstanceListLoader.State = LoadState.Loading OrElse McFolderListLoader.State = LoadState.Loading Then
             CurrentState = 0
+        ElseIf Bedrock IsNot Nothing Then
+            CurrentState = 4
         Else
             If McInstanceSelected Is Nothing Then
                 If RestrictMcDownload OrElse (Settings.Get(Of Boolean)("UiHiddenPageDownload") AndAlso Not PageSetupUI.HiddenForceShow) Then
@@ -694,10 +793,11 @@ Finish:
             End If
         End If
         '更新状态
-        If CurrentState = BtnLaunchState AndAlso
-           If(McInstanceSelected Is Nothing, "", McInstanceSelected.PathVersion) = If(BtnLaunchInstance Is Nothing, "", BtnLaunchInstance.PathVersion) Then GoTo ExitRefresh
+        Dim SelectionKey As String = If(Bedrock IsNot Nothing, "B|" & Bedrock.FolderPath & "|" & Bedrock.Version, "J|" & If(McInstanceSelected Is Nothing, "", McInstanceSelected.PathVersion))
+        If CurrentState = BtnLaunchState AndAlso SelectionKey = BtnLaunchKey Then GoTo ExitRefresh
         BtnLaunchInstance = McInstanceSelected
         BtnLaunchState = CurrentState
+        BtnLaunchKey = SelectionKey
         Select Case CurrentState
             Case 0
                 Logger.Info("启动按钮：正在加载 Minecraft 版本")
@@ -727,13 +827,133 @@ Finish:
                 FrmLaunchLeft.BtnLaunch.IsEnabled = True
                 FrmLaunchLeft.LabVersion.Text = McInstanceSelected.Name
                 'FrmLaunchLeft.BtnMore.Visibility = Visibility.Visible '由功能隐藏设置修改
+            Case 4
+                Logger.Info($"启动按钮：基岩版版本：{Bedrock.Version}")
+                FrmLaunchLeft.BtnLaunch.Text = If(BedrockLaunching, "正在切换……", "启动游戏")
+                FrmLaunchLeft.BtnLaunch.IsEnabled = Not BedrockLaunching
+                FrmLaunchLeft.BtnVersion.IsEnabled = Not BedrockLaunching
+                FrmLaunchLeft.LabVersion.Text = "基岩版 " & Bedrock.Version
+                FrmLaunchLeft.LabBedrockName.Text = "Minecraft 基岩版 " & Bedrock.Version
+                FrmLaunchLeft.LabBedrockInfo.Text = BedrockInfoText(Bedrock)
         End Select
 ExitRefresh:
         '功能隐藏
         FrmLaunchLeft.BtnVersion.Visibility = If(Not PageSetupUI.HiddenForceShow AndAlso Settings.Get(Of Boolean)("UiHiddenFunctionSelect"), Visibility.Collapsed, Visibility.Visible)
-        If CurrentState = 3 Then
+        If CurrentState = 3 OrElse CurrentState = 4 Then
             FrmLaunchLeft.BtnMore.Visibility = FrmLaunchLeft.BtnVersion.Visibility
         End If
+        '切换 Java / 基岩版显示模式
+        Dim WantBedrock As Boolean = CurrentState = 4
+        If WantBedrock <> IsBedrockMode Then
+            IsBedrockMode = WantBedrock
+            ApplyLaunchMode(WantBedrock)
+        ElseIf WantBedrock AndAlso Bedrock IsNot Nothing Then
+            FrmLaunchLeft.LabBedrockInfo.Text = BedrockInfoText(Bedrock)
+        End If
+    End Sub
+    Private Shared Function BedrockInfoText(Local As ModBedrock.BedrockLocalVersion) As String
+        If Local.Active Then Return "当前已激活 · 点击启动游戏开始"
+        Return "本地版本 · 启动时将自动切换到该版本"
+    End Function
+    Private Sub ApplyLaunchMode(BedrockMode As Boolean)
+        Try
+            If BedrockMode Then
+                PanLogin.Visibility = Visibility.Collapsed
+                PanBedrock.Visibility = Visibility.Visible
+                PanType.Visibility = Visibility.Collapsed
+                PanTypeOne.Visibility = Visibility.Visible
+                PathTypeOne.Data = (New GeometryConverter).ConvertFromString(BedrockCubeLogo)
+                LabTypeOne.Text = "基岩版"
+            Else
+                PanBedrock.Visibility = Visibility.Collapsed
+                PanLogin.Visibility = Visibility.Visible
+                RefreshPage(False, False)
+                UpdateSegmentThumb(False)
+            End If
+        Catch ex As Exception
+            Logger.Warn(ex, "切换启动页版本类型显示失败")
+        End Try
+    End Sub
+    Public Sub ForceRefreshButtonsUI()
+        BtnLaunchState = -1
+        BtnLaunchKey = ""
+        RefreshButtonsUI()
+    End Sub
+    Private Sub SetBedrockBusy(Busy As Boolean, Optional BusyText As String = "正在切换……")
+        BedrockLaunching = Busy
+        BtnLaunch.IsEnabled = Not Busy
+        BtnLaunch.Text = If(Busy, BusyText, "启动游戏")
+        BtnVersion.IsEnabled = Not Busy
+    End Sub
+    Private Sub LaunchBedrockSelected()
+        If BedrockLaunching Then Return
+        Dim Local As ModBedrock.BedrockLocalVersion = ModBedrock.SelectedLaunchVersion
+        If Local Is Nothing Then Return
+        If Local.Active Then
+            Dim LaunchErr As String = ModBedrock.Launch()
+            If LaunchErr Is Nothing Then
+                Hint("正在启动 Minecraft 基岩版 " & Local.Version, HintType.Green)
+            Else
+                Hint("启动基岩版失败：" & LaunchErr, HintType.Red)
+            End If
+            Return
+        End If
+        If String.IsNullOrWhiteSpace(Local.FolderPath) OrElse Not IO.Directory.Exists(Local.FolderPath) Then
+            Hint("该基岩版本地版本文件已不存在，请重新下载。", HintType.Red)
+            ModBedrock.SelectedLaunchVersion = Nothing
+            ForceRefreshButtonsUI()
+            Return
+        End If
+        If ModBedrock.IsGameRunning() Then
+            Dim Answer As Integer = MyMsgBox("切换基岩版版本需要先关闭正在运行的 Minecraft，是否继续？", "启动基岩版", "取消", "继续")
+            If Answer <> 2 Then Return
+        End If
+        If Local.BuildType.Equals("UWP", StringComparison.OrdinalIgnoreCase) AndAlso Not ModBedrock.CheckDeveloperMode() Then
+            Dim Answer As Integer = MyMsgBox("在启动器内启动该基岩版版本需要开启 Windows 开发人员模式。" & vbCrLf &
+                                             "点击「开启并继续」后系统会弹出管理员（UAC）确认窗口，请选择「是」。",
+                                             "需要开发人员模式", "取消", "开启并继续")
+            If Answer <> 2 Then Return
+            SetBedrockBusy(True)
+            RunInNewThread(Sub()
+                               Dim Err As String = ModBedrock.EnableDeveloperMode()
+                               RunInUi(Sub()
+                                           If Err IsNot Nothing Then
+                                               SetBedrockBusy(False)
+                                               Hint("开启开发人员模式失败：" & Err, HintType.Red)
+                                               Return
+                                           End If
+                                           DoLaunchBedrockLocal(Local)
+                                       End Sub)
+                           End Sub, "Bedrock Enable Developer Mode")
+            Return
+        End If
+        DoLaunchBedrockLocal(Local)
+    End Sub
+    Private Sub DoLaunchBedrockLocal(Local As ModBedrock.BedrockLocalVersion)
+        SetBedrockBusy(True)
+        RunInNewThread(Sub()
+                           Dim Err As String = Nothing
+                           Try
+                               If ModBedrock.IsGameRunning() Then ModBedrock.KillRunningGame()
+                               Err = ModBedrock.RegisterLocalVersion(Local)
+                           Catch ex As Exception
+                               Err = ex.Message
+                           End Try
+                           Dim LaunchErr As String = Nothing
+                           If Err Is Nothing Then LaunchErr = ModBedrock.Launch()
+                           RunInUi(Sub()
+                                       If Err Is Nothing Then Local.Active = True
+                                       SetBedrockBusy(False)
+                                       If Err IsNot Nothing Then
+                                           Hint("切换基岩版版本失败：" & Err, HintType.Red)
+                                       ElseIf LaunchErr IsNot Nothing Then
+                                           Hint("已切换到 Minecraft 基岩版 " & Local.Version & "，但启动失败：" & LaunchErr, HintType.Red)
+                                       Else
+                                           Hint("正在启动 Minecraft 基岩版 " & Local.Version, HintType.Green)
+                                       End If
+                                       ForceRefreshButtonsUI()
+                                   End Sub)
+                       End Sub, "Bedrock Switch Version")
     End Sub
     '取消按钮
     Public Sub BtnCancel_Click() Handles BtnCancel.Click
@@ -753,7 +973,11 @@ ExitRefresh:
     End Sub
     '版本设置按钮
     Private Sub BtnMore_Click() Handles BtnMore.Click
-        If McLaunchLoader.State = LoadState.Loading Then Return
+        If McLaunchLoader.State = LoadState.Loading OrElse BedrockLaunching Then Return
+        If IsBedrockMode Then
+            FrmMain.PageChange(FormMain.PageType.Download, FormMain.PageSubType.DownloadBedrock)
+            Return
+        End If
         If McInstanceLock.IsLocked(McInstanceSelected) Then
             Hint("该版本正在被修改，暂时无法进入版本设置！", HintType.Red)
             Return

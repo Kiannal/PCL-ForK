@@ -1,4 +1,5 @@
-﻿Imports System.Windows.Markup
+Imports System.Windows.Markup
+Imports System.Windows.Media.Effects
 
 <ContentProperty("Inlines")>
 Public Class MyRadioButton
@@ -12,10 +13,37 @@ Public Class MyRadioButton
 
     Public Property Logo As String
         Get
+            If ShapeLogo.Data Is Nothing Then Return ""
             Return ShapeLogo.Data.ToString
         End Get
         Set(value As String)
-            ShapeLogo.Data = (New GeometryConverter).ConvertFromString(value)
+            '方案 B 抽屉较窄：空 Logo 时隐藏图标并收紧文字边距，用作纯文字胶囊（正版 / 离线 / LittleSkin）
+            If String.IsNullOrWhiteSpace(value) Then
+                ShapeLogo.Data = Nothing
+                ShapeLogo.Visibility = Visibility.Collapsed
+            Else
+                ShapeLogo.Visibility = Visibility.Visible
+                ShapeLogo.Data = (New GeometryConverter).ConvertFromString(value)
+            End If
+            UpdateTextMargin()
+        End Set
+    End Property
+    Private Sub UpdateTextMargin()
+        If LabText Is Nothing Then Return
+        If _ColorType = ColorState.Segment Then
+            LabText.Margin = New Thickness(22, 0, 22, 0)
+        ElseIf ShapeLogo.Visibility = Visibility.Collapsed Then
+            LabText.Margin = New Thickness(6, 0, 6, 0)
+        Else
+            LabText.Margin = New Thickness(8, 0, 12, 0)
+        End If
+    End Sub
+    Public Property TextFontSize As Double
+        Get
+            Return If(LabText Is Nothing, 13.0, LabText.FontSize)
+        End Get
+        Set(value As Double)
+            If LabText IsNot Nothing Then LabText.FontSize = value
         End Set
     End Property
     Private _LogoScale As Double = 1
@@ -98,6 +126,15 @@ Public Class MyRadioButton
 
             If Not IsChanged Then Return
             RefreshColor(Nothing, anime)
+            If _ColorType = ColorState.Segment Then
+                Try
+                    Dim Sc As ScaleTransform = EnsureSegmentScale()
+                    If Math.Abs(Sc.ScaleX - 1) > 0.001 Then
+                        AniStart(AaScaleTransform(Me, 1 - Sc.ScaleX, 240, 0, New AniEaseOutBack(AniEasePower.Weak)), "MyRadioButton Scale " & Uuid)
+                    End If
+                Catch
+                End Try
+            End If
 
             '触发事件
             If Checked Then RaiseEvent Check(Me, raiseByMouse)
@@ -126,6 +163,7 @@ Public Class MyRadioButton
     Public Enum ColorState
         White
         Highlight
+        Segment
     End Enum
     Private _ColorType As ColorState = ColorState.White
     Public Property ColorType As ColorState
@@ -134,9 +172,53 @@ Public Class MyRadioButton
         End Get
         Set(value As ColorState)
             _ColorType = value
+            ApplySegmentStyle()
             RefreshColor()
         End Set
     End Property '颜色类别
+
+    '分段控制器（Segment）样式
+    Private Shared ReadOnly SegmentBlue As New MyColor(22, 119, 255) '#1677FF
+    Private Shared ReadOnly SegmentGray As New MyColor(74, 101, 130) '#4A6582
+    Private Shared ReadOnly SegmentHoverBack As New MyColor(56, 255, 255, 255) '浅白底 ~22%
+    Private Shared ReadOnly SegmentPressedBack As New MyColor(110, 255, 255, 255)
+    Private Shared ReadOnly SegmentTransparent As New MyColor(0, 0, 0, 0)
+    Private Shared ReadOnly SegmentWhite As New MyColor(255, 255, 255)
+    Private SegmentShadow As DropShadowEffect = Nothing
+    Private Sub ApplySegmentStyle()
+        If _ColorType <> ColorState.Segment Then Return
+        Try
+            CornerRadius = New CornerRadius(8)
+            MinHeight = 34
+            MaxHeight = 34
+            If ShapeLogo IsNot Nothing Then
+                ShapeLogo.Visibility = Visibility.Collapsed
+                ShapeLogo.Data = Nothing
+            End If
+            If LabText IsNot Nothing Then
+                LabText.FontSize = 13
+                LabText.FontWeight = FontWeights.Medium
+                UpdateTextMargin()
+            End If
+            If TypeOf RenderTransform IsNot ScaleTransform Then
+                RenderTransform = New ScaleTransform(1, 1)
+                RenderTransformOrigin = New Point(0.5, 0.5)
+            End If
+        Catch ex As Exception
+        End Try
+    End Sub
+    Private Sub SetSegmentShadow(Enabled As Boolean)
+        If Enabled Then
+            If SegmentShadow Is Nothing Then
+                SegmentShadow = New DropShadowEffect With {
+                    .BlurRadius = 8, .ShadowDepth = 1.5, .Direction = 270,
+                    .Color = System.Windows.Media.Color.FromRgb(22, 119, 255), .Opacity = 0.3}
+            End If
+            Effect = SegmentShadow
+        ElseIf TypeOf Effect Is DropShadowEffect Then
+            Effect = Nothing
+        End If
+    End Sub
 
     '点击事件
 
@@ -156,10 +238,33 @@ Public Class MyRadioButton
         If Checked Then Return
         IsMouseDown = True
         RefreshColor()
+        If _ColorType = ColorState.Segment Then
+            Try
+                Dim Sc As ScaleTransform = EnsureSegmentScale()
+                AniStart(AaScaleTransform(Me, 0.96 - Sc.ScaleX, 70, 0, New AniEaseOutFluent(AniEasePower.Middle)), "MyRadioButton Scale " & Uuid)
+            Catch
+            End Try
+        End If
     End Sub
     Private Sub Radiobox_MouseLeave() Handles Me.MouseLeave
         IsMouseDown = False
+        If _ColorType = ColorState.Segment Then
+            Try
+                Dim Sc As ScaleTransform = EnsureSegmentScale()
+                If Math.Abs(Sc.ScaleX - 1) > 0.001 Then
+                    AniStart(AaScaleTransform(Me, 1 - Sc.ScaleX, 220, 0, New AniEaseOutFluent(AniEasePower.Weak)), "MyRadioButton Scale " & Uuid)
+                End If
+            Catch
+            End Try
+        End If
     End Sub
+    Private Function EnsureSegmentScale() As ScaleTransform
+        If TypeOf RenderTransform IsNot ScaleTransform Then
+            RenderTransform = New ScaleTransform(1, 1)
+            RenderTransformOrigin = New Point(0.5, 0.5)
+        End If
+        Return CType(RenderTransform, ScaleTransform)
+    End Function
 
     '动画
 
@@ -196,6 +301,22 @@ Public Class MyRadioButton
                                  AaColor(LabText, TextBlock.ForegroundProperty, New MyColor(255, 255, 255) - LabText.Foreground, AnimationTimeOfMouseOut)
                             }, "MyRadioButton Checked " & Uuid)
                             AniStart(AaColor(Me, BackgroundProperty, ColorSemiTransparent - Background, AnimationTimeOfMouseOut), "MyRadioButton Color " & Uuid)
+                        End If
+                    Case ColorState.Segment
+                        If Checked Then
+                            '选中：白字（蓝色滑块由外层 SegmentThumb 绘制）
+                            SetSegmentShadow(False)
+                            AniStart(AaColor(LabText, TextBlock.ForegroundProperty, SegmentWhite - LabText.Foreground, AnimationTimeOfCheck), "MyRadioButton Checked " & Uuid)
+                            AniStart(AaColor(Me, BackgroundProperty, SegmentTransparent - Background, AnimationTimeOfCheck), "MyRadioButton Color " & Uuid)
+                        Else
+                            '未选中：默认灰蓝字；悬停浅白底蓝字
+                            SetSegmentShadow(False)
+                            Dim IsHot As Boolean = IsMouseOver OrElse IsMouseDown
+                            Dim TargetBack As MyColor = If(IsMouseDown, SegmentPressedBack, If(IsMouseOver, SegmentHoverBack, SegmentTransparent))
+                            Dim TargetFore As MyColor = If(IsHot, SegmentBlue, SegmentGray)
+                            Dim Time As Integer = If(IsHot, AnimationTimeOfMouseIn, AnimationTimeOfMouseOut)
+                            AniStart(AaColor(LabText, TextBlock.ForegroundProperty, TargetFore - LabText.Foreground, Time), "MyRadioButton Checked " & Uuid)
+                            AniStart(AaColor(Me, BackgroundProperty, TargetBack - Background, Time), "MyRadioButton Color " & Uuid)
                         End If
                     Case ColorState.Highlight
                         If Checked Then
@@ -240,6 +361,24 @@ Public Class MyRadioButton
                             Background = ColorSemiTransparent
                             ShapeLogo.Fill = New MyColor(255, 255, 255)
                             LabText.Foreground = New MyColor(255, 255, 255)
+                        End If
+                    Case ColorState.Segment
+                        If Checked Then
+                            SetSegmentShadow(False)
+                            Background = SegmentTransparent
+                            LabText.Foreground = SegmentWhite
+                        Else
+                            SetSegmentShadow(False)
+                            If IsMouseDown Then
+                                Background = SegmentPressedBack
+                                LabText.Foreground = SegmentBlue
+                            ElseIf IsMouseOver Then
+                                Background = SegmentHoverBack
+                                LabText.Foreground = SegmentBlue
+                            Else
+                                Background = SegmentTransparent
+                                LabText.Foreground = SegmentGray
+                            End If
                         End If
                     Case ColorState.Highlight
                         If Checked Then

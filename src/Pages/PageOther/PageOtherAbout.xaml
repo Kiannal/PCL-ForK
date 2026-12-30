@@ -6,10 +6,10 @@
     PanScroll="PanBack" RenderOptions.BitmapScalingMode="LowQuality">
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
         <StackPanel x:Name="PanMain" Margin="25,10" Grid.IsSharedSizeScope="True">
-            <local:MyCard Margin="0,15" Title="应用向导">
+            <local:MyCard Margin="0,15" Title="新手教程">
                 <StackPanel Margin="21,44,21,16">
-                    <TextBlock Text="第一次使用 PCL-ForK？跟着向导一步一步了解启动、下载、联机、设置与工具页的主要功能。" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource ColorBrushGray3}" />
-                    <local:MyButton x:Name="BtnStartTour" Text="开始应用向导" MinWidth="150" Height="34" Padding="16,0" HorizontalAlignment="Left" Margin="0,14,0,0" ColorType="Highlight" />
+                    <TextBlock Text="第一次使用 PCL-ForK？跟着教程快速了解左侧导航、启动、下载、联机、设置、工具、AI 助手与衣橱等主要功能，随时可以按 Esc 退出。" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource ColorBrushGray3}" />
+                    <local:MyButton x:Name="BtnStartTour" Text="开始新手教程" MinWidth="150" Height="34" Padding="16,0" HorizontalAlignment="Left" Margin="0,14,0,0" ColorType="Highlight" />
                 </StackPanel>
             </local:MyCard>
             <local:MyCard Margin="0,15" Title="关于">

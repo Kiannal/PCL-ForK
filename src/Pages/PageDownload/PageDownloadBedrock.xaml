@@ -1,0 +1,346 @@
+﻿<local:MyPageRight
+    x:Class="PageDownloadBedrock"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:PCL"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d" PanScroll="PanBack" RenderOptions.BitmapScalingMode="LowQuality">
+    <Grid>
+        <Grid x:Name="PanAllBack">
+            <local:MyScrollViewer x:Name="PanBack" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="25,10,25,25">
+                    <StackPanel x:Name="PanVersionCards" />
+
+                    <local:MyCard Title="本地版本与已安装" Margin="0,0,0,15" IsSwapped="True" CanSwap="True" SwapLogoRight="True">
+                        <StackPanel Margin="20,44,18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="52" Height="52" CornerRadius="13" Background="#141677FF" VerticalAlignment="Center">
+                                    <Path Width="26" Height="26" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          Fill="{DynamicResource ColorBrush3}"
+                                          Data="M7 6V4a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3zm2 0h6V4H9v2zM4 8v3h7v-1h2v1h7V8H4zm0 5v7h16v-7h-7v1h-2v-1H4z" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="13,0,12,0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="LabInstallStateTitle" Text="正在检测……" FontSize="15" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource ColorBrush1}" VerticalAlignment="Center" />
+                                        <Border x:Name="PanStateBadge" Margin="10,0,0,0" CornerRadius="8" Background="#141677FF" Padding="8,3" VerticalAlignment="Center">
+                                            <TextBlock x:Name="LabInstallStateBadge" Text="检测中" FontSize="11" Foreground="{DynamicResource ColorBrush3}" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock x:Name="LabInstallDetail" Margin="0,5,0,0" FontSize="12" Foreground="{DynamicResource ColorBrushGray2}"
+                                               TextWrapping="Wrap" LineHeight="18" Text="正在读取基岩版安装信息……" />
+                                    <TextBlock x:Name="LabInstallMeta" Margin="0,3,0,0" FontSize="11.5" Foreground="{DynamicResource ColorBrushGray3}"
+                                               TextWrapping="Wrap" Text="当前激活的版本 · 支持本地版本切换与启动" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <local:MyButton x:Name="BtnInstall" Text="通过商店安装最新版" ColorType="Highlight" Height="36" MinWidth="132" Padding="13,0" />
+                                    <local:MyButton x:Name="BtnLaunch" Text="启动游戏" ColorType="Highlight" Height="36" MinWidth="104" Padding="14,0" Visibility="Collapsed" />
+                                    <local:MyButton x:Name="BtnUpdate" Text="检查更新" Height="36" MinWidth="90" Padding="13,0" Margin="8,0,0,0" Visibility="Collapsed" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Border Margin="0,11,0,0" CornerRadius="10" Background="#0A1677FF"
+                                    BorderBrush="{DynamicResource ColorBrushGlassBorder}" BorderThickness="1" Padding="10,7" HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse x:Name="DotDevice" Width="7" Height="7" Fill="{DynamicResource ColorBrush3}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="LabDeviceStatus" Margin="6,0,0,0" FontSize="12"
+                                               Foreground="{DynamicResource ColorBrushGray2}" VerticalAlignment="Center"
+                                               Text="当前设备：正在检测……" />
+                                </StackPanel>
+                            </Border>
+
+                            <Grid Margin="0,11,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <local:MyButton x:Name="BtnStore" Text="打开 Microsoft Store" Height="32" Padding="12,0" />
+                                    <local:MyButton x:Name="BtnDataFolder" Text="打开数据目录" Height="32" Padding="12,0" Margin="8,0,0,0" Visibility="Collapsed" />
+                                    <local:MyButton x:Name="BtnUninstall" Text="卸载游戏" Height="32" Padding="12,0" Margin="8,0,0,0" Visibility="Collapsed" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <local:MyButton x:Name="BtnRefreshVersions" Text="刷新版本列表" Height="32" Padding="12,0" />
+                                    <local:MyButton x:Name="BtnRefresh" Text="刷新状态" Height="32" Padding="12,0" Margin="8,0,0,0" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Border Height="1" Background="{DynamicResource ColorBrushGray6}" Margin="0,13,0,11" />
+
+                            <Grid>
+                                <TextBlock Text="本地下载的版本" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush1}" VerticalAlignment="Center" />
+                                <TextBlock Text="点击版本列表中的项目可下载并切换版本" FontSize="11.5" Foreground="{DynamicResource ColorBrushGray3}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                            <TextBlock x:Name="LabLocalEmpty" Margin="0,8,0,0" FontSize="12" Foreground="{DynamicResource ColorBrushGray3}" TextWrapping="Wrap"
+                                       Text="还没有通过启动器下载的基岩版版本，请在上方版本列表中点击一个版本开始下载。" />
+                            <StackPanel x:Name="PanLocalVersions" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </local:MyCard>
+
+                    <local:MyCard Title="官方入口与说明" Margin="0,0,0,15" IsSwapped="True" CanSwap="True" SwapLogoRight="True">
+                        <StackPanel Margin="20,44,18,14">
+                            <Border CornerRadius="12" Background="#0A1677FF" BorderBrush="{DynamicResource ColorBrushGlassBorder}"
+                                    BorderThickness="1" Padding="14,12">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="42" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="40" Height="40" CornerRadius="10" Background="#141677FF" VerticalAlignment="Center">
+                                        <Path Width="21" Height="21" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              Fill="{DynamicResource ColorBrush3}"
+                                              Data="M18 6h-2a4 4 0 0 0-8 0H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm-6-2a2 2 0 0 1 2 2h-4a2 2 0 0 1 2-2zm6 15H6V8h2v2h2V8h4v2h2V8h2v11z" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
+                                        <TextBlock Text="Microsoft Store 商品页" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource ColorBrush1}" VerticalAlignment="Center" />
+                                        <TextBlock Margin="0,5,0,0" FontSize="12" Foreground="{DynamicResource ColorBrushGray2}"
+                                                   TextWrapping="Wrap" LineHeight="18"
+                                                   Text="如果启动器内直接安装失败，或商店提示需要购买/领取试用，可打开官方商品页完成后再回到这里刷新状态。" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal">
+                                        <local:MyButton x:Name="BtnSite" Text="打开官网" Height="34" MinWidth="96" Padding="14,0" />
+                                        <local:MyButton x:Name="BtnCopyStore" Text="复制链接" Height="34" MinWidth="80" Padding="12,0" Margin="8,0,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            <TextBlock Margin="4,10,0,0" FontSize="11.5" Foreground="{DynamicResource ColorBrushGray3}" TextWrapping="Wrap"
+                                       Text="官网下载页：https://www.minecraft.net/zh-hans/download · 商店页面：https://www.xbox.com/zh-cn/games/store/minecraft-java-bedrock-edition-for-pc/9nxp44l49shj" />
+
+                            <Border Height="1" Background="{DynamicResource ColorBrushGray6}" Margin="0,13,0,11" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition />
+                                    <ColumnDefinition />
+                                    <ColumnDefinition />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Margin="0,0,10,0" CornerRadius="12" Background="#0A1677FF"
+                                        BorderBrush="{DynamicResource ColorBrushGlassBorder}" BorderThickness="1" Padding="12,12,12,12">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="*" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Width="34" Height="34" CornerRadius="9" Background="#141677FF">
+                                                <Path Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                      Fill="{DynamicResource ColorBrush3}"
+                                                      Data="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 2v14h10V4H7zm3 16h4v1h-4z" />
+                                            </Border>
+                                            <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="Android" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush1}" />
+                                                <TextBlock Text="Google Play" FontSize="11.5" Foreground="{DynamicResource ColorBrushGray3}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="1" Margin="0,10,0,10" FontSize="12" Foreground="{DynamicResource ColorBrushGray2}"
+                                                   TextWrapping="Wrap" LineHeight="18"
+                                                   Text="通过 Google Play 获取官方正版基岩版，支持与 Windows、主机好友跨平台联机。" />
+                                        <local:MyButton Grid.Row="2" x:Name="BtnAndroid" Text="打开 Google Play" Height="34" Padding="12,0" HorizontalAlignment="Left" />
+                                    </Grid>
+                                </Border>
+
+                                <Border Grid.Column="1" Margin="0,0,5,0" CornerRadius="12" Background="#0A1677FF"
+                                        BorderBrush="{DynamicResource ColorBrushGlassBorder}" BorderThickness="1" Padding="12,12,12,12">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="*" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Width="34" Height="34" CornerRadius="9" Background="#141677FF">
+                                                <Path Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                      Fill="{DynamicResource ColorBrush3}"
+                                                      Data="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 2v14h10V4H7zm3 16h4v1h-4z" />
+                                            </Border>
+                                            <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="iOS / iPadOS" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush1}" />
+                                                <TextBlock Text="App Store" FontSize="11.5" Foreground="{DynamicResource ColorBrushGray3}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="1" Margin="0,10,0,10" FontSize="12" Foreground="{DynamicResource ColorBrushGray2}"
+                                                   TextWrapping="Wrap" LineHeight="18"
+                                                   Text="在 App Store 获取官方正版基岩版，支持在 iPhone、iPad 上游玩，并与其他平台的基岩版玩家跨平台联机。" />
+                                        <local:MyButton Grid.Row="2" x:Name="BtnIos" Text="打开 App Store" Height="34" Padding="12,0" HorizontalAlignment="Left" />
+                                    </Grid>
+                                </Border>
+
+                                <Border Grid.Column="2" Margin="5,0,0,0" CornerRadius="12" Background="#0A1677FF"
+                                        BorderBrush="{DynamicResource ColorBrushGlassBorder}" BorderThickness="1" Padding="12,12,12,12">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="*" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Width="34" Height="34" CornerRadius="9" Background="#141677FF">
+                                                <Path Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                      Fill="{DynamicResource ColorBrush3}"
+                                                      Data="M4 4h16v6H4V4zm2 2v2h10V6H6zm-2 6h16v6H4v-6zm2 2v2h10v-2H6zm8-9h4v2h-4V5zm0 7h4v2h-4v-2z" />
+                                            </Border>
+                                            <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="基岩版服务器" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush1}" />
+                                                <TextBlock Text="Bedrock Dedicated Server" FontSize="11.5" Foreground="{DynamicResource ColorBrushGray3}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="1" Margin="0,10,0,10" FontSize="12" Foreground="{DynamicResource ColorBrushGray2}"
+                                                   TextWrapping="Wrap" LineHeight="18"
+                                                   Text="在官网获取免费的官方基岩版专用服务端（BDS），用于搭建多人服务器或本地测试。" />
+                                        <local:MyButton Grid.Row="2" x:Name="BtnBds" Text="打开 BDS 下载页" Height="34" Padding="12,0" HorizontalAlignment="Left" />
+                                    </Grid>
+                                </Border>
+                            </Grid>
+
+                            <Border Height="1" Background="{DynamicResource ColorBrushGray6}" Margin="0,13,0,11" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="112" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="29" />
+                                    <RowDefinition Height="29" />
+                                    <RowDefinition Height="29" />
+                                    <RowDefinition Height="46" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="操作系统" FontSize="12.5" Foreground="{DynamicResource ColorBrushGray3}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="0" Grid.Column="1" Text="Windows 10（版本 18362 及以上）/ Windows 11，64 位系统" FontSize="12.5" Foreground="{DynamicResource ColorBrush1}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="处理器与内存" FontSize="12.5" Foreground="{DynamicResource ColorBrushGray3}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Text="64 位处理器，4 GB 及以上内存" FontSize="12.5" Foreground="{DynamicResource ColorBrush1}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="显卡" FontSize="12.5" Foreground="{DynamicResource ColorBrushGray3}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" Text="支持 DirectX 11 的显卡" FontSize="12.5" Foreground="{DynamicResource ColorBrush1}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                <TextBlock Grid.Row="3" Grid.Column="0" Text="账号与购买" FontSize="12.5" Foreground="{DynamicResource ColorBrushGray3}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="3" Grid.Column="1" Text="Microsoft 账户；需要购买 Minecraft: Java &amp; Bedrock Edition for PC，或通过符合条件的 Xbox Game Pass 获取" FontSize="12.5" Foreground="{DynamicResource ColorBrush1}" VerticalAlignment="Center" TextWrapping="Wrap" LineHeight="18" />
+                            </Grid>
+
+                            <TextBlock Margin="0,12,0,0" FontSize="12" Foreground="{DynamicResource ColorBrushGray2}" TextWrapping="Wrap" LineHeight="19"
+                                       Text="· 「最新版本」「正式版」「经典版」中的版本来自基岩版版本数据库，为官方正式版安装包；下载后会保存在 Minecraft 文件夹的 bedrock\versions 目录中，可随时在「本地版本与已安装」中切换和启动。" />
+                            <TextBlock Margin="0,7,0,0" FontSize="12" Foreground="{DynamicResource ColorBrushGray2}" TextWrapping="Wrap" LineHeight="19"
+                                       Text="· 切换 UWP 经典版需要开启 Windows 开发人员模式（首次切换时启动器会提示并通过管理员权限开启）；GDK 新式安装包在安装与切换时会弹出管理员（UAC）确认窗口。" />
+                            <TextBlock Margin="0,7,0,0" FontSize="12" Foreground="{DynamicResource ColorBrushGray2}" TextWrapping="Wrap" LineHeight="19"
+                                       Text="· 「通过商店安装最新版」调用 Microsoft Store 官方接口，需要当前 Windows 已登录 Microsoft Store 且账户拥有该游戏或可用的试用资格；正版授权与账号登录仍由 Microsoft 账号管理。" />
+                            <TextBlock Margin="0,7,0,0" FontSize="12" Foreground="{DynamicResource ColorBrushGray2}" TextWrapping="Wrap" LineHeight="19"
+                                       Text="· 每个版本约占用 1～2 GB 空间；切换或删除当前版本时不会删除游戏存档（位于「打开数据目录」中）；基岩版与 Java 版的存档、角色与 Mod 互不通用。" />
+                        </StackPanel>
+                    </local:MyCard>
+                </StackPanel>
+            </local:MyScrollViewer>
+
+            <local:MyScrollViewer x:Name="PanDetailBack" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
+                <StackPanel Margin="25,10,25,90">
+                    <local:MyCard Margin="0,15,0,15" MinHeight="62">
+                        <local:MyIconButton x:Name="BtnDetailBack" HorizontalAlignment="Left" Theme="Black" Opacity="0.6" Margin="13,0,0,0" Height="26" Width="26"
+                                            LogoScale="0.87" Logo="M1097 584 250 584 562 896C591 925 591 972 562 1001 533 1030 487 1030 458 1001L21 565C6 550-0 531 0 511L0 511 0 511C-0 492 6 472 21 457L458 21C487-7 533-7 562 21 591 50 591 97 562 126L250 438 1097 438C1137 438 1170 471 1170 511 1170 551 1137 584 1097 584L1097 584Z" />
+                        <TextBlock x:Name="LabDetailTitle" Margin="56,17,20,0" FontSize="20" FontWeight="Bold"
+                                   Foreground="{DynamicResource ColorBrush1}" VerticalAlignment="Top" Text="Minecraft 基岩版" />
+                        <TextBlock x:Name="LabDetailSubtitle" Margin="56,46,20,14" FontSize="12.5" Foreground="{DynamicResource ColorBrushGray3}"
+                                   VerticalAlignment="Top" TextWrapping="Wrap" Text="选择一个基岩版版本" />
+                    </local:MyCard>
+
+                    <local:MyCard Title="版本信息" Margin="0,0,0,15">
+                        <StackPanel Margin="25,46,21,16">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="56" Height="56" CornerRadius="14" Background="#141677FF" VerticalAlignment="Top">
+                                    <local:MyImage Width="32" Height="32" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Source="pack://application:,,,/images/Blocks/Grass.png" RenderOptions.BitmapScalingMode="HighQuality" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="LabDetailVersion" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource ColorBrush1}"
+                                                   VerticalAlignment="Center" Text="Minecraft 基岩版" />
+                                        <Border x:Name="PanDetailBadge" Margin="10,0,0,0" CornerRadius="8" Background="#141677FF" Padding="8,3" VerticalAlignment="Center">
+                                            <TextBlock x:Name="LabDetailBadge" Text="未下载" FontSize="11" Foreground="{DynamicResource ColorBrush3}" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock x:Name="LabDetailDesc" Margin="0,6,0,0" FontSize="12" Foreground="{DynamicResource ColorBrushGray2}"
+                                               TextWrapping="Wrap" LineHeight="18" Text="在启动器中下载该基岩版版本，下载完成后可切换并启动。" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Border Height="1" Background="{DynamicResource ColorBrushGray6}" Margin="0,14,0,11" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="96" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="27" />
+                                    <RowDefinition Height="27" />
+                                    <RowDefinition Height="27" />
+                                    <RowDefinition Height="27" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="版本类型" FontSize="12.5" Foreground="{DynamicResource ColorBrushGray3}" VerticalAlignment="Center" />
+                                <TextBlock x:Name="LabDetailType" Grid.Row="0" Grid.Column="1" FontSize="12.5" Foreground="{DynamicResource ColorBrush1}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="发布日期" FontSize="12.5" Foreground="{DynamicResource ColorBrushGray3}" VerticalAlignment="Center" />
+                                <TextBlock x:Name="LabDetailDate" Grid.Row="1" Grid.Column="1" FontSize="12.5" Foreground="{DynamicResource ColorBrush1}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="本地状态" FontSize="12.5" Foreground="{DynamicResource ColorBrushGray3}" VerticalAlignment="Center" />
+                                <TextBlock x:Name="LabDetailLocal" Grid.Row="2" Grid.Column="1" FontSize="12.5" Foreground="{DynamicResource ColorBrush1}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="3" Grid.Column="0" Text="安装包大小" FontSize="12.5" Foreground="{DynamicResource ColorBrushGray3}" VerticalAlignment="Center" />
+                                <TextBlock x:Name="LabDetailSize" Grid.Row="3" Grid.Column="1" FontSize="12.5" Foreground="{DynamicResource ColorBrush1}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="4" Grid.Column="0" Text="保存位置" FontSize="12.5" Foreground="{DynamicResource ColorBrushGray3}" VerticalAlignment="Top" Margin="0,4,0,0" />
+                                <TextBlock x:Name="LabDetailPath" Grid.Row="4" Grid.Column="1" FontSize="12" Foreground="{DynamicResource ColorBrushGray2}"
+                                           VerticalAlignment="Top" Margin="0,4,0,0" TextWrapping="Wrap" LineHeight="18" />
+                            </Grid>
+                        </StackPanel>
+                    </local:MyCard>
+
+                    <local:MyCard Title="使用说明" Margin="0,0,0,15">
+                        <StackPanel Margin="25,46,21,16">
+                            <TextBlock FontSize="12.5" Foreground="{DynamicResource ColorBrushGray2}" TextWrapping="Wrap" LineHeight="20"
+                                       Text="· 点击下方「开始下载」后，启动器会解析官方下载地址并下载所选版本，下载完成后自动保存到本地版本目录；下载过程中可以随时取消。" />
+                            <TextBlock Margin="0,8,0,0" FontSize="12.5" Foreground="{DynamicResource ColorBrushGray2}" TextWrapping="Wrap" LineHeight="20"
+                                       Text="· 下载完成后，下方按钮会变为「切换并启动」：切换 UWP 经典版时会自动检查并开启 Windows 开发人员模式（需要管理员确认）；GDK 新式安装包会调用系统安装并弹出管理员（UAC）确认窗口。" />
+                            <TextBlock Margin="0,8,0,0" FontSize="12.5" Foreground="{DynamicResource ColorBrushGray2}" TextWrapping="Wrap" LineHeight="20"
+                                       Text="· 切换版本时会先关闭正在运行的 Minecraft，并保留已有的游戏存档与设置；正版授权与 Xbox 账号登录仍由 Microsoft 账号管理。" />
+                            <TextBlock Margin="0,8,0,0" FontSize="12.5" Foreground="{DynamicResource ColorBrushGray2}" TextWrapping="Wrap" LineHeight="20"
+                                       Text="· 每个版本约占用 1～2 GB 空间；如果需要清理，可返回版本列表，在「本地版本与已安装」中删除对应版本。" />
+                        </StackPanel>
+                    </local:MyCard>
+                </StackPanel>
+            </local:MyScrollViewer>
+
+            <local:MyExtraTextButton x:Name="BtnDetailAction" Text="开始下载"
+                HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                LogoScale="0.95" Logo="M955 610h-59c-15 0-29 13-29 29v196c0 15-13 29-29 29h-649c-15 0-29-13-29-29v-196c0-15-13-29-29-29h-59c-15 0-29 13-29 29V905c0 43 35 78 78 78h787c43 0 78-35 78-78V640c0-15-13-29-29-29zM492 740c11 11 29 11 41 0l265-265c11-11 11-29 0-41l-41-41c-11-11-29-11-41 0l-110 110c-11 11-33 3-33-13V68C571 53 555 39 541 39h-59c-15 0-29 13-29 29v417c0 17-21 25-33 13l-110-110c-11-11-29-11-41 0L226 433c-11 11-11 29 0 41L492 740z" />
+
+            <Border x:Name="PanProgress" Visibility="Collapsed" Width="560" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                    Margin="0,0,0,68" CornerRadius="12" Background="{DynamicResource ColorBrushCard}"
+                    BorderBrush="{DynamicResource ColorBrushGlassBorder}" BorderThickness="1" Padding="14,11,14,11" Panel.ZIndex="10">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0">
+                        <TextBlock x:Name="LabProgressState" Text="正在准备……" FontSize="12.5"
+                                   Foreground="{DynamicResource ColorBrush1}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="LabProgressPercent" HorizontalAlignment="Right" Text="0%" FontSize="12.5"
+                                   FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush3}" VerticalAlignment="Center" />
+                    </Grid>
+                    <ProgressBar x:Name="BarProgress" Grid.Row="1" Height="6" Minimum="0" Maximum="100" Value="0" Margin="0,8,0,0"
+                                 Foreground="{DynamicResource ColorBrush3}" Background="{DynamicResource ColorBrushGray6}" BorderThickness="0" />
+                    <Grid Grid.Row="2" Margin="0,8,0,0">
+                        <TextBlock x:Name="LabProgressDetail" FontSize="11.5" Foreground="{DynamicResource ColorBrushGray3}"
+                                   TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,90,0" />
+                        <local:MyButton x:Name="BtnCancel" Text="取消" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                        Height="28" MinWidth="68" Padding="10,0" />
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</local:MyPageRight>

@@ -6,6 +6,17 @@ Public Class PageLaunchRight
 
     Private AIChatSizeHooked As Boolean = False
 
+    ''' <summary>
+    ''' 把启动控制台控件挂载到主区域正中的宿主中。
+    ''' </summary>
+    Public Sub AttachConsole(Console As UIElement)
+        Try
+            PanConsoleHost.Content = Console
+        Catch ex As Exception
+            Logger.Warn(ex, "挂载启动控制台失败")
+        End Try
+    End Sub
+
     Private Sub Init() Handles Me.Loaded
         PanBack.ScrollToHome()
         If Not AIChatSizeHooked Then

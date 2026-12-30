@@ -27,13 +27,21 @@ Public Class MyResourceItem
     End Property
 
     '描述
+    Private _DescriptionSource As String = Nothing
     Public Property Description As String
         Get
             Return LabInfo.Text
         End Get
         Set(value As String)
-            If LabInfo.Text = value Then Return
+            If _DescriptionSource = value Then Return
+            _DescriptionSource = value
             LabInfo.Text = value
+            If ModResourceDescTranslate.IsTranslatable(value) Then
+                Dim Source As String = value
+                ModResourceDescTranslate.Request(Source, Sub(Translated)
+                                                               If _DescriptionSource = Source Then LabInfo.Text = Translated
+                                                           End Sub)
+            End If
         End Set
     End Property
     '指向时扩展描述

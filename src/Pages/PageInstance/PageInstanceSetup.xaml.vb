@@ -607,39 +607,6 @@ PreFin:
         ModConvenience.RestoreLatestBackup(PageInstanceLeft.Instance)
     End Sub
 
-    Private Sub BtnStartMyServer_Click() Handles BtnStartMyServer.Click
-        If McInstanceSelected Is Nothing Then
-            Hint("请先选择一个游戏版本", HintType.Red)
-            Return
-        End If
-        Settings.Set("InstanceServerEnabled", True)
-        Try
-            FrmInstanceLeft.RefreshServerItem()
-        Catch
-        End Try
-        Hint("正在为你开服，稍等片刻后可以在左侧的「服务器管理」里查看", HintType.Blue)
-        RunInNewThread(
-            Sub()
-                Dim State As ModSelfServer.ServerState = ModSelfServer.StartServer()
-                RunInUi(
-                    Sub()
-                        Hint(If(State.Message = "", If(State.Ok, "服务器已启动", "开服失败"), State.Message), If(State.Ok, HintType.Green, HintType.Red))
-                        Try
-                            FrmMain.PageChange(FormMain.PageType.InstanceSetup, FormMain.PageSubType.InstanceServer)
-                        Catch ex As Exception
-                            Logger.Warn(ex, "打开服务器管理页失败")
-                        End Try
-                    End Sub)
-            End Sub, "Start My Server")
-    End Sub
 
-    Private Sub BtnOpenServerManage_Click() Handles BtnOpenServerManage.Click
-        Settings.Set("InstanceServerEnabled", True)
-        Try
-            FrmInstanceLeft.RefreshServerItem()
-        Catch
-        End Try
-        FrmMain.PageChange(FormMain.PageType.InstanceSetup, FormMain.PageSubType.InstanceServer)
-    End Sub
 
 End Class

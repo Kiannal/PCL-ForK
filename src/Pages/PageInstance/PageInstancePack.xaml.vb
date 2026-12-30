@@ -1,4 +1,4 @@
-Imports System.IO.Compression
+﻿Imports System.IO.Compression
 Public Class PageInstancePack
 
     Public Shared Mode As Integer = 0
@@ -232,14 +232,20 @@ Public Class PageInstancePack
         ReloadList()
     End Sub
 
+    Private Function GetInstanceFolder() As String
+        Try
+            If PageInstanceLeft.Instance IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(PageInstanceLeft.Instance.PathIndie) Then
+                Return PageInstanceLeft.Instance.PathIndie
+            End If
+        Catch ex As Exception
+        End Try
+        Return McFolderSelected
+    End Function
+
     Private Sub BtnOpenFolder_Click(sender As Object, e As EventArgs) Handles BtnOpenFolder.Click
         Try
-            Dim Folder As String
-            If Mode = 2 Then
-                Folder = McFolderSelected & "saves"
-            Else
-                Folder = McFolderSelected & FolderName
-            End If
+            Dim BaseFolder As String = GetInstanceFolder()
+            Dim Folder As String = If(Mode = 2, BaseFolder & "saves", BaseFolder & FolderName)
             DirectoryUtils.Create(Folder)
             OpenExplorer(Folder)
         Catch ex As Exception
@@ -253,7 +259,7 @@ Public Class PageInstancePack
                 .Filter = "资源包/光影包 (*.zip)|*.zip|所有文件 (*.*)|*.*",
                 .Title = "选择要安装的" & If(Mode = 1, "光影包", "资源包")}
             If Dialog.ShowDialog() <> True Then Return
-            Dim TargetDir As String = McFolderSelected & FolderName
+            Dim TargetDir As String = GetInstanceFolder() & FolderName
             DirectoryUtils.Create(TargetDir)
             IO.File.Copy(Dialog.FileName, IO.Path.Combine(TargetDir, IO.Path.GetFileName(Dialog.FileName)), True)
             ReloadList()

@@ -149,12 +149,72 @@
                         <ColumnDefinition Width="40" />
                         <ColumnDefinition Width="1.15*" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Right" Width="320" Margin="0,0,30,0">
-                        <local:MyButton x:Name="BtnTcCreate" Text="创建房间" Height="58" ColorType="Highlight" Margin="0,0,0,16" />
-                        <local:MyButton x:Name="BtnTcJoin" Text="加入房间" Height="58" Margin="0,0,0,16" />
-                            <TextBlock x:Name="LabTcHint" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource ColorBrushGray3}"
-                                   Text="房主创建房间后把邀请码发给朋友，朋友加入后在游戏多人列表进入「陶瓦联机大厅」。" />
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Stretch" Margin="0,0,20,0">
+                        <TextBlock Text="陶瓦联机" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush1}" />
+                        <TextBlock Text="基于 P2P 的免费联机，无需公网服务器。" FontSize="13" Foreground="{DynamicResource ColorBrushGray3}" Margin="0,6,0,18" />
+                        <local:MyButton x:Name="BtnTcCreate" Text="创建房间" Height="58" ColorType="Highlight" Margin="0,0,0,14" />
+                        <local:MyButton x:Name="BtnTcJoin" Text="加入房间" Height="58" Margin="0,0,0,14" />
+                        <TextBlock x:Name="LabTcHint" FontSize="12" TextWrapping="Wrap" LineHeight="18" Foreground="{DynamicResource ColorBrushGray3}"
+                                   Text="点击「创建房间」或「加入房间」开始联机。" />
                     </StackPanel>
+                    <local:MyCard Grid.Column="2" x:Name="PanTcGuide" VerticalAlignment="Center" CornerRadius="13" Margin="0,0,4,0">
+                        <StackPanel Margin="22,20,22,20" MinWidth="260">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="36" Height="36" CornerRadius="10" Background="#141677FF" VerticalAlignment="Center">
+                                    <Path Width="18" Height="18" Stretch="Uniform" Fill="{DynamicResource ColorBrush3}"
+                                          Data="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-2.9a15.6 15.6 0 0 0-1.4-3.6A8.1 8.1 0 0 1 18.9 8zM12 4.1c.7 1 1.3 2.3 1.7 3.9h-3.4c.4-1.6 1-2.9 1.7-3.9zM4.3 14a7.9 7.9 0 0 1 0-4h3.3a17 17 0 0 0 0 4H4.3zm.8 2h2.9c.3 1.3.8 2.5 1.4 3.6A8.1 8.1 0 0 1 5.1 16zm2.9-8H5.1a8.1 8.1 0 0 1 4.3-3.6A15.6 15.6 0 0 0 8 8zM12 19.9c-.7-1-1.3-2.3-1.7-3.9h3.4c-.4 1.6-1 2.9-1.7 3.9zM14.1 14h-4.2a15 15 0 0 1 0-4h4.2a15 15 0 0 1 0 4zm1.9 5.7c.6-1.1 1.1-2.3 1.4-3.7h2.9a8.1 8.1 0 0 1-4.3 3.7zM16.4 14a17 17 0 0 0 0-4h3.3a7.9 7.9 0 0 1 0 4h-3.3z" />
+                                </Border>
+                                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="联机指南" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush1}" />
+                                    <TextBlock Text="三步开始与朋友联机" FontSize="11.5" Foreground="{DynamicResource ColorBrushGray3}" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Margin="0,18,0,0">
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="24" />
+                                        <ColumnDefinition Width="1*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="20" Height="20" CornerRadius="10" Background="#141677FF" VerticalAlignment="Top">
+                                        <TextBlock Text="1" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush3}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="进入游戏存档" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush1}" />
+                                        <TextBlock Text="启动游戏并进入一个存档，或直接创建房间自动启动。" FontSize="11.5" Foreground="{DynamicResource ColorBrushGray3}" TextWrapping="Wrap" LineHeight="17" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="24" />
+                                        <ColumnDefinition Width="1*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="20" Height="20" CornerRadius="10" Background="#141677FF" VerticalAlignment="Top">
+                                        <TextBlock Text="2" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush3}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="创建房间并分享邀请码" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush1}" />
+                                        <TextBlock Text="按 Esc 选择「对局域网开放」，房间创建后把邀请码发给朋友。" FontSize="11.5" Foreground="{DynamicResource ColorBrushGray3}" TextWrapping="Wrap" LineHeight="17" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="24" />
+                                        <ColumnDefinition Width="1*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="20" Height="20" CornerRadius="10" Background="#141677FF" VerticalAlignment="Top">
+                                        <TextBlock Text="3" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush3}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="加入并进入多人列表" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource ColorBrush1}" />
+                                        <TextBlock Text="输入邀请码加入后，在游戏多人列表进入「陶瓦联机大厅」。" FontSize="11.5" Foreground="{DynamicResource ColorBrushGray3}" TextWrapping="Wrap" LineHeight="17" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                            <Border Margin="0,16,0,0" CornerRadius="8" Background="#0A1677FF" Padding="10,8">
+                                <TextBlock Text="创建或加入房间后，房主、人数与邀请码会显示在此处，方便随时复制。" FontSize="11.5" Foreground="{DynamicResource ColorBrushGray2}" TextWrapping="Wrap" LineHeight="17" />
+                            </Border>
+                        </StackPanel>
+                    </local:MyCard>
                     <local:MyCard Grid.Column="2" x:Name="PanTcRoom" Visibility="Collapsed" VerticalAlignment="Center" CornerRadius="13" Margin="0,0,4,0">
                         <StackPanel Margin="22,22,22,18" MinWidth="300">
                             <StackPanel Orientation="Horizontal">
@@ -255,8 +315,6 @@
                 </local:MyCard>
             </Grid>
         </Grid>
-        <Grid x:Name="PanAlways" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="15" Opacity="0.5">
-            <local:MyTextButton Text="示例文本 www.meloong.com" Opacity="0.4" />
-        </Grid>
+        <Grid x:Name="PanAlways" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="15" Visibility="Collapsed" />
     </Grid>
 </local:MyPageRight>

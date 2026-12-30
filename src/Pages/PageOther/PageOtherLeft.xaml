@@ -13,11 +13,7 @@
                           LogoScale="0.95" Logo="M12 2l9 4.9v10.2L12 22l-9-4.9V6.9L12 2zm0 2.3L5 8v8l7 3.9V4.3z" />
         <local:MyListItem x:Name="ItemModdev" Visibility="Collapsed" IsScaleAnimationEnabled="False" Type="RadioBox" Tag="7" MinPaddingRight="35" Height="36" VerticalAlignment="Top" Title="Mod 开发"
                           LogoScale="0.95" Logo="M15.5 2.5l6 3.4v8.2l-6 3.4-6-3.4V5.9l6-3.4zm0 2.2L10.9 7 15.5 9.6 20.1 7l-4.6-2.3zM10 8.5v6.4l4.6 2.6v-6.4L10 8.5zm6.4 9l4.6-2.6V8.5l-4.6 2.6v6.4z" />
-        <local:MyListItem x:Name="ItemAI" IsScaleAnimationEnabled="False" Type="RadioBox" Tag="8" MinPaddingRight="35" Height="36" VerticalAlignment="Top" Title="AI 助手"
-                          LogoScale="0.95" Logo="M12 2l2.2 5.6L20 9.8l-5.8 2.2L12 18l-2.2-6L4 9.8l5.8-2.2L12 2zm7 12l1.2 3L23 18l-2.8 1L19 22l-1.2-3L15 18l2.8-1L19 14z" />
         <local:MyListItem x:Name="ItemStats" IsScaleAnimationEnabled="False" Type="RadioBox" Tag="11" MinPaddingRight="35" Height="36"
                           VerticalAlignment="Top" Title="生涯统计" LogoScale="0.95" Logo="M3 3h8v8H3V3zm10 0h8v5h-8V3zM3 13h8v8H3v-8zm10 3h8v5h-8v-5z" />
-        <local:MyListItem x:Name="ItemServers" IsScaleAnimationEnabled="False" Type="RadioBox" Tag="19" MinPaddingRight="35" Height="36"
-                          VerticalAlignment="Top" Title="服务器列表" LogoScale="0.95" Logo="M4 4h16v6H4V4zm0 10h16v6H4v-6zm3-8v2h2V6H7zm0 10v2h2v-2H7z" />
     </StackPanel>
 </local:MyPageLeft>

@@ -1,9 +1,23 @@
-Public Class PageSelectRight
+﻿Public Class PageSelectRight
 
     '窗口基础
     Private Sub PageSelectRight_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
+        BedrockUiReady = False
         LoaderFolderRun(McInstanceListLoader, McFolderSelected, LoaderFolderRunType.RunOnUpdated, MaxDepth:=1, ExtraPath:="versions\")
         PanBack.ScrollToHome()
+        '后台查询已安装的商店版基岩版，避免阻塞界面
+        RunInNewThread(Sub()
+                           Dim Info As ModBedrock.BedrockPackageInfo = Nothing
+                           Try
+                               Info = ModBedrock.GetInstalled()
+                           Catch ex As Exception
+                               Logger.Warn(ex, "查询 Minecraft 基岩版安装状态失败")
+                           End Try
+                           RunInUi(Sub()
+                                       BedrockInstalled = Info
+                                       If BedrockUiReady AndAlso IsLoaded Then RebuildBedrockCard()
+                                   End Sub)
+                       End Sub, "Bedrock Check")
     End Sub
     Private Sub LoaderInit() Handles Me.Initialized
         PageLoaderInit(Load, PanLoad, PanAllBack, Nothing, McInstanceListLoader, AddressOf McInstanceListUI, AutoRun:=False)
@@ -19,6 +33,10 @@ Public Class PageSelectRight
     ''' 是否显示隐藏的 Minecraft 版本。
     ''' </summary>
     Public ShowHidden As Boolean = False
+
+    Private BedrockInstalled As ModBedrock.BedrockPackageInfo = Nothing
+    Private BedrockCard As MyCard = Nothing
+    Private BedrockUiReady As Boolean = False
 
 #Region "结果 UI 化"
 
@@ -94,6 +112,10 @@ Public Class PageSelectRight
                 CType(PanMain.Children(0), MyCard).IsSwapped = False
             End If
 
+            '基岩版选择卡片
+            BedrockUiReady = True
+            If Not ShowHidden Then RebuildBedrockCard()
+
             '判断应该显示哪一个页面
             If PanMain.Children.Count = 0 Then
                 PanEmpty.Visibility = Visibility.Visible
@@ -163,6 +185,81 @@ Public Class PageSelectRight
         End If
     End Sub
 
+    Private Sub RebuildBedrockCard()
+        Try
+            If PanMain Is Nothing Then Return
+            If BedrockCard IsNot Nothing Then
+                PanMain.Children.Remove(BedrockCard)
+                BedrockCard = Nothing
+            End If
+            Dim Installed As ModBedrock.BedrockPackageInfo = BedrockInstalled
+            If Installed Is Nothing Then Installed = New ModBedrock.BedrockPackageInfo
+            Dim Locals As List(Of ModBedrock.BedrockLocalVersion) = ModBedrock.GetLocalVersions(Installed)
+            Dim HasActiveLocal As Boolean = Locals.Any(Function(L) L.Active)
+            Dim ShowStore As Boolean = Installed.Installed AndAlso Not HasActiveLocal AndAlso Not String.IsNullOrWhiteSpace(Installed.Version)
+            Dim Items As New List(Of MyListItem)
+            If ShowStore Then
+                Dim StoreLocal As New ModBedrock.BedrockLocalVersion With {
+                    .Version = Installed.Version,
+                    .RawId = "store",
+                    .RawVersion = Installed.Version,
+                    .BuildType = "UWP",
+                    .ReleaseType = "Release",
+                    .FolderPath = Installed.InstallLocation,
+                    .Active = True
+                }
+                Items.Add(CreateBedrockSelectItem(StoreLocal, "已安装 · 商店版", AddressOf BedrockItem_Click))
+            End If
+            For Each Local As ModBedrock.BedrockLocalVersion In Locals
+                Dim Info As String = If(Local.Active, "当前使用中", "本地版本 · " & If(Local.BuildType.Equals("GDK", StringComparison.OrdinalIgnoreCase), "GDK 安装包", "UWP 安装包"))
+                Items.Add(CreateBedrockSelectItem(Local, Info, AddressOf BedrockItem_Click))
+            Next
+            Dim ManageItem As New MyListItem With {
+                .Logo = PathImage & "Blocks/Grass.png",
+                .SnapsToDevicePixels = True,
+                .Title = "下载与管理基岩版",
+                .Info = "打开基岩版下载页面",
+                .Height = 42,
+                .Type = MyListItem.CheckType.Clickable
+            }
+            AddHandler ManageItem.Click, AddressOf BedrockManage_Click
+            Items.Add(ManageItem)
+
+            Dim Count As Integer = Locals.Count + If(ShowStore, 1, 0)
+            Dim CardTitle As String = "Minecraft 基岩版" & If(Count > 0, " (" & Count & ")", "")
+            Dim Card As New MyCard With {.Title = CardTitle, .Margin = New Thickness(0, 0, 0, 15)}
+            Dim Stack As New StackPanel With {
+                .Margin = New Thickness(20, MyCard.SwapedHeight, 18, 0),
+                .VerticalAlignment = VerticalAlignment.Top,
+                .RenderTransform = New TranslateTransform(0, 0)
+            }
+            Card.Children.Add(Stack)
+            Card.SwapControl = Stack
+            Card.SetContentBuilder(Items, Function(Item As MyListItem) As UIElement
+                                               Return Item
+                                           End Function)
+            Card.BuildContent()
+            PanMain.Children.Add(Card)
+            BedrockCard = Card
+        Catch ex As Exception
+            Logger.Warn(ex, "创建基岩版版本卡片失败")
+        End Try
+    End Sub
+
+    Private Shared Function CreateBedrockSelectItem(Local As ModBedrock.BedrockLocalVersion, Info As String, OnClick As MyListItem.ClickEventHandler) As MyListItem
+        Dim Item As New MyListItem With {
+            .Logo = PathImage & "Blocks/Grass.png",
+            .SnapsToDevicePixels = True,
+            .Title = "基岩版 " & Local.Version,
+            .Info = Info,
+            .Height = 42,
+            .Type = MyListItem.CheckType.Clickable,
+            .Tag = Local
+        }
+        AddHandler Item.Click, OnClick
+        Return Item
+    End Function
+
 #End Region
 
 #Region "页面事件"
@@ -176,12 +273,26 @@ Public Class PageSelectRight
         End If
         If New McInstance(Instance.PathVersion).Check Then
             '正常版本
+            ModBedrock.SelectedLaunchVersion = Nothing
             McInstanceSelected = Instance
+            If FrmLaunchLeft IsNot Nothing Then FrmLaunchLeft.ForceRefreshButtonsUI()
             FrmMain.PageBack()
         Else
             '错误版本
             PageInstanceOverall.OpenInstanceFolder(Instance)
         End If
+    End Sub
+
+    Public Shared Sub BedrockItem_Click(sender As MyListItem, e As MouseButtonEventArgs)
+        Dim Local As ModBedrock.BedrockLocalVersion = TryCast(sender.Tag, ModBedrock.BedrockLocalVersion)
+        If Local Is Nothing Then Return
+        ModBedrock.SelectedLaunchVersion = Local
+        If FrmLaunchLeft IsNot Nothing Then FrmLaunchLeft.ForceRefreshButtonsUI()
+        FrmMain.PageBack()
+    End Sub
+
+    Public Shared Sub BedrockManage_Click(sender As MyListItem, e As MouseButtonEventArgs)
+        FrmMain.PageChange(FormMain.PageType.Download, FormMain.PageSubType.DownloadBedrock)
     End Sub
 
     Private Sub BtnDownload_Click(sender As Object, e As EventArgs) Handles BtnEmptyDownload.Click

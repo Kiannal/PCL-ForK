@@ -1,4 +1,4 @@
-Public Module ModMinecraft
+﻿Public Module ModMinecraft
 
 #Region "文件夹"
 
@@ -1779,8 +1779,11 @@ OnLoaded:
 
         'Library 文件
         Dim SkipLibHash As Boolean = McLibHashCheckValid(Instance)
-        If SkipLibHash Then Logger.Info("支持库校验缓存有效，已跳过 Hash 校验")
-        Result.AddRange(McLibNetFilesFromTokens(McLibListGet(Instance, False), SkipHashCheck:=SkipLibHash))
+        If SkipLibHash Then
+            Logger.Info("支持库校验缓存有效，已跳过逐个文件检查")
+        Else
+            Result.AddRange(McLibNetFilesFromTokens(McLibListGet(Instance, False), SkipHashCheck:=False))
+        End If
 
         '统一通行证文件
         If Settings.Get(Of Integer)("VersionServerLogin", Instance:=Instance) = 3 Then

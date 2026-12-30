@@ -174,8 +174,8 @@ Friend Module ModSecret
             Brush.GradientStops.Add(New GradientStop With {.Offset = 0, .Color = New MyColor().FromHSL2(ColorHue, ColorSat, 54 + ColorLightAdjust)})
             Brush.GradientStops.Add(New GradientStop With {.Offset = 0.5, .Color = New MyColor().FromHSL2(ColorHue, ColorSat, 54 + ColorLightAdjust)})
             Brush.GradientStops.Add(New GradientStop With {.Offset = 1, .Color = New MyColor().FromHSL2(ColorHue, ColorSat, 54 + ColorLightAdjust)})
-            FrmMain.PanTitle.Background = Brush
-            FrmMain.PanTitle.Background.Freeze()
+            '方案 B：内容区顶部条保持透明，直接透出背景插画
+            FrmMain.PanTitle.Background = Brushes.Transparent
             '主页面背景
             If Settings.Get(Of Boolean)("UiBackgroundColorful") Then
                 Brush = New LinearGradientBrush With {.EndPoint = New Point(0.1, 1), .StartPoint = New Point(0.9, 0)}
@@ -289,7 +289,7 @@ Friend Module ModSecret
                     If UsePatch Then Body &= vbCrLf & "增量补丁：" & Math.Round(PatchSize / 1024.0, 0) & " KB（无需重下完整包）"
                     If Cl.Length > 0 Then Body &= vbCrLf & vbCrLf & "更新内容：" & vbCrLf & Cl
                     Body &= vbCrLf & vbCrLf & "是否前往下载？"
-                    Dim R As Integer = MyMsgBox(Body, "发现更新", "下载", "稍后")
+                    Dim R As Integer = RunInUiWait(Function() MyMsgBox(Body, "发现更新", "下载", "稍后"))
                     If R = 1 AndAlso Dl.Length > 0 Then ModMain.DownloadAndApplyUpdate(Dl, If(UsePatch, PatchUrl, ""))
                 End If
             End If
@@ -321,7 +321,6 @@ Friend Module ModSecret
             ModCacheClean.CleanImageCache()
             ModCacheClean.CleanTempFiles()
             ModCacheClean.CleanRuntimeCaches()
-            ModCacheClean.CleanWallpapers()
         Catch ex As Exception
             Logger.Warn(ex, "缓存清理失败")
         End Try

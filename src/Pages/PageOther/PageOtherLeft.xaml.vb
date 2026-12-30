@@ -36,7 +36,7 @@ Public Class PageOtherLeft
     ''' <summary>
     ''' 勾选事件改变页面。
     ''' </summary>
-    Private Sub PageCheck(sender As FrameworkElement, e As RouteEventArgs) Handles ItemHelp.Check, ItemAbout.Check, ItemTest.Check, ItemLitematic.Check, ItemModdev.Check, ItemAI.Check, ItemStats.Check, ItemServers.Check
+    Private Sub PageCheck(sender As FrameworkElement, e As RouteEventArgs) Handles ItemHelp.Check, ItemAbout.Check, ItemTest.Check, ItemLitematic.Check, ItemModdev.Check, ItemStats.Check
         '尚未初始化控件属性时，sender.Tag 为 Nothing，会导致切换到页面 0
         '若使用 IsLoaded，则会导致模拟点击不被执行（模拟点击切换页面时，控件的 IsLoaded 为 False）
         If sender.Tag IsNot Nothing Then PageChange(Val(sender.Tag))
@@ -45,9 +45,6 @@ Public Class PageOtherLeft
     Public Function PageGet(Optional ID As FormMain.PageSubType = -1)
         If ID = -1 Then ID = PageID
         Select Case ID
-            Case FormMain.PageSubType.OtherChat
-                If FrmOtherChat Is Nothing Then FrmOtherChat = New PageOtherChat
-                Return FrmOtherChat
             Case FormMain.PageSubType.OtherHelp
                 If FrmOtherHelp Is Nothing Then FrmOtherHelp = New PageOtherHelp
                 Return FrmOtherHelp
@@ -66,15 +63,9 @@ Public Class PageOtherLeft
             Case FormMain.PageSubType.OtherModdev
                 If FrmOtherModdev Is Nothing Then FrmOtherModdev = New PageOtherModdev
                 Return FrmOtherModdev
-            Case FormMain.PageSubType.OtherAI
-                If FrmOtherAI Is Nothing Then FrmOtherAI = New PageOtherAI
-                Return FrmOtherAI
             Case FormMain.PageSubType.OtherStats
                 If FrmOtherStats Is Nothing Then FrmOtherStats = New PageOtherStats
                 Return FrmOtherStats
-            Case FormMain.PageSubType.OtherServers
-                If FrmOtherServers Is Nothing Then FrmOtherServers = New PageOtherServers
-                Return FrmOtherServers
             Case Else
                 Throw New Exception("未知的工具子页面种类：" & ID)
         End Select

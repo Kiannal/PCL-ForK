@@ -1,3 +1,4 @@
+﻿Imports System.Runtime.CompilerServices
 Imports System.ComponentModel
 Imports System.Windows.Interop
 
@@ -325,6 +326,8 @@ Public Class FormMain
         [AddHandler](DragDrop.DragOverEvent, New DragEventHandler(AddressOf HandleDrag), handledEventsToo:=True)
         '加载 UI
         InitializeComponent()
+        '标题栏返回：点击返回按钮或标题文字均可返回上一级
+        AddHandler PanTitleInner.MouseLeftButtonUp, AddressOf TitleInner_MouseUp
         Opacity = 0
         '开启管理员权限下的文件拖拽
         If WindowsUtils.HasAdminRole() Then
@@ -338,13 +341,15 @@ Public Class FormMain
             AddHandler Closing, Sub() Helper.RemoveDragHook()
             AddHandler Helper.DragDrop, Sub() FileDrag(Helper.DropFilePaths)
         End If
-        '切换到首页
-        If Not IsNothing(FrmLaunchLeft.Parent) Then FrmLaunchLeft.SetValue(ContentPresenter.ContentProperty, Nothing)
+        '切换到首页（启动控制台嵌入右侧主页居中显示，左侧抽屉收起）
         If Not IsNothing(FrmLaunchRight.Parent) Then FrmLaunchRight.SetValue(ContentPresenter.ContentProperty, Nothing)
-        PanMainLeft.Child = FrmLaunchLeft
-        PageLeft = FrmLaunchLeft
+        Dim LaunchEmptyLeft As New MyPageLeft
+        PanMainLeft.Child = LaunchEmptyLeft
+        PageLeft = LaunchEmptyLeft
         PanMainRight.Child = FrmLaunchRight
         PageRight = FrmLaunchRight
+        FrmLaunchRight.AttachConsole(FrmLaunchLeft)
+        SetDrawerCollapsed(True, False)
         FrmLaunchRight.PageState = MyPageRight.PageStates.ContentStay
         '模式提醒
         If BuildType = BuildTypes.Debug Then Hint("[开发者模式] PCL 正以开发者模式运行，这可能会造成严重的性能下降，请务必立即向开发者反馈此问题！", HintType.Red)
@@ -358,25 +363,22 @@ Public Class FormMain
         ModMain.PageLockRefresh()
         Task.Run(Sub()
                      Threading.Thread.Sleep(1200)
-                     Me.Dispatcher.Invoke(Sub()
-                                              Try
-                                                  ModSecret.UpdateCheckNow()
-                                              Catch ex As Exception
-                                                  Logger.Error(ex, "[PCLForK] 启动检查失败")
-                                              End Try
-                                          End Sub)
+                     Try
+                         ModSecret.UpdateCheckNow()
+                     Catch ex As Exception
+                         Logger.Error(ex, "[PCLForK] 启动检查失败")
+                     End Try
                  End Sub)
-        'ChatThread.Start()
-
+        
         ApplicationStartTick = GetTimeMs()
         Handle = New WindowInteropHelper(Me).Handle
         ModSecret.ThemeRefresh()
 
         '读取设置
-        ModWallpaperDefaults.ApplyDefaultIfUnset()
         UpdateBackgroundAndTitleBar()
         PageSetupUI.HiddenRefresh()
         PageSetupUI.BackgroundRefresh(False, True)
+        RefreshWardrobeRailVisibility()
         If Settings.Get(Of Boolean)("UiBackgroundWeSync") Then ModWallpaperEngine.WeSync(True)
         MusicRefreshPlay(False, True)
         '扩展按钮
@@ -431,6 +433,7 @@ Public Class FormMain
                 PanBack.RenderTransform = Nothing
                 IsWindowLoadFinished = True
                 Logger.Info($"DPI：{DPI}，系统版本：{Environment.OSVersion.VersionString}，PCL 位置：{PathExe}")
+                ShowFirstWelcomeIfNeeded()
             End Sub, , True)
         }, "Form Show")
         'Timer 启动
@@ -570,6 +573,109 @@ Public Class FormMain
 
 #End Region
 
+#Region "首次欢迎页"
+
+    Private _WelcomeBlur As Effects.BlurEffect
+    Private _WelcomeShowing As Boolean = False
+    Private _WelcomeRetryTimer As System.Windows.Threading.DispatcherTimer
+    Private Shared _WelcomeIconCache As ImageSource
+
+    Private Shared Function GetWelcomeIconSource() As ImageSource
+        If _WelcomeIconCache IsNot Nothing Then Return _WelcomeIconCache
+        Try
+            Dim Decoder As New System.Windows.Media.Imaging.IconBitmapDecoder(New Uri("pack://application:,,,/Images/icon.ico", UriKind.Absolute), BitmapCreateOptions.None, BitmapCacheOption.OnLoad)
+            Dim Best As System.Windows.Media.Imaging.BitmapFrame = Nothing
+            For Each Frame As System.Windows.Media.Imaging.BitmapFrame In Decoder.Frames
+                If Best Is Nothing OrElse Frame.PixelWidth > Best.PixelWidth Then Best = Frame
+            Next
+            If Best IsNot Nothing Then
+                Best.Freeze()
+                _WelcomeIconCache = Best
+            End If
+        Catch ex As Exception
+            Logger.Warn(ex, "加载欢迎页图标失败")
+        End Try
+        Return _WelcomeIconCache
+    End Function
+
+    ''' <summary>
+    ''' 首次进入启动器时显示欢迎页，点击「进入启动器」后淡出并恢复背景清晰。
+    ''' </summary>
+    Private Sub ShowFirstWelcomeIfNeeded()
+        Try
+            If _WelcomeShowing OrElse PanWelcome Is Nothing Then Return
+            If Settings.Get(Of Boolean)("UiFirstWelcomeShown") Then Return
+            If PanMsg.Children.Count > 0 Then
+                '等待协议等弹窗关闭后再显示
+                If _WelcomeRetryTimer Is Nothing Then
+                    _WelcomeRetryTimer = New System.Windows.Threading.DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(300)}
+                    AddHandler _WelcomeRetryTimer.Tick,
+                        Sub(sender As Object, e As EventArgs)
+                            If PanMsg.Children.Count > 0 Then Return
+                            _WelcomeRetryTimer.Stop()
+                            ShowFirstWelcomeIfNeeded()
+                        End Sub
+                End If
+                _WelcomeRetryTimer.Start()
+                Return
+            End If
+            _WelcomeShowing = True
+            ImgWelcomeIcon.Source = GetWelcomeIconSource()
+            PanWelcome.Visibility = Visibility.Visible
+            PanWelcome.Opacity = 0
+            WelcomeScale.ScaleX = 0.92
+            WelcomeScale.ScaleY = 0.92
+            _WelcomeBlur = New Effects.BlurEffect With {.Radius = 0, .RenderingBias = Effects.RenderingBias.Performance}
+            PanShell.Effect = _WelcomeBlur
+            AniStart({
+                AaOpacity(PanWelcome, 1, 320, 0, New AniEaseOutFluent(AniEasePower.Middle)),
+                AaScaleTransform(PanWelcomeContent, 0.08, 420, 0, New AniEaseOutFluent(AniEasePower.Strong)),
+                AaDouble(_WelcomeBlur, Effects.BlurEffect.RadiusProperty, 25, 360, 0, New AniEaseOutFluent(AniEasePower.Middle))
+            }, "First Welcome In")
+            Logger.Info("显示首次进入欢迎页")
+        Catch ex As Exception
+            Logger.Warn(ex, "显示首次欢迎页失败")
+            PanShell.Effect = Nothing
+            PanWelcome.Visibility = Visibility.Collapsed
+            _WelcomeShowing = False
+        End Try
+    End Sub
+
+    Private Sub BtnWelcomeEnter_Click(sender As Object, e As MouseButtonEventArgs) Handles BtnWelcomeEnter.Click
+        If Not _WelcomeShowing Then Return
+        _WelcomeShowing = False
+        Try
+            Settings.Set("UiFirstWelcomeShown", True)
+            AniStop("First Welcome In")
+            Dim Anims As New List(Of AniData) From {
+                AaOpacity(PanWelcome, -PanWelcome.Opacity, 400, 0, New AniEaseInFluent(AniEasePower.Middle)),
+                AaScaleTransform(PanWelcomeContent, 0.06, 400, 0, New AniEaseInFluent(AniEasePower.Middle))
+            }
+            If _WelcomeBlur IsNot Nothing Then
+                Anims.Add(AaDouble(_WelcomeBlur, Effects.BlurEffect.RadiusProperty, -_WelcomeBlur.Radius, 400, 0, New AniEaseOutFluent(AniEasePower.Weak)))
+            End If
+            Anims.Add(AaCode(
+                Sub()
+                    PanWelcome.Visibility = Visibility.Collapsed
+                    PanWelcome.Opacity = 0
+                    WelcomeScale.ScaleX = 1
+                    WelcomeScale.ScaleY = 1
+                    PanShell.Effect = Nothing
+                    _WelcomeBlur = Nothing
+                    ModTour.Start()
+                End Sub, 430, True))
+            AniStart(Anims, "First Welcome Out")
+            Logger.Info("关闭首次欢迎页")
+        Catch ex As Exception
+            Logger.Warn(ex, "关闭首次欢迎页失败")
+            PanWelcome.Visibility = Visibility.Collapsed
+            PanShell.Effect = Nothing
+            _WelcomeBlur = Nothing
+        End Try
+    End Sub
+
+#End Region
+
 #Region "自定义窗口"
 
     '关闭
@@ -655,6 +761,10 @@ Public Class FormMain
     '移动
     Private Sub FormDragMove(sender As Object, e As MouseButtonEventArgs) Handles PanTitle.MouseLeftButtonDown, PanMsg.MouseLeftButtonDown
         On Error Resume Next
+        If sender Is PanTitle AndAlso e.ClickCount = 2 Then
+            ToggleMaximize()
+            Return
+        End If
         If sender.IsMouseDirectlyOver Then DragMove()
     End Sub
 
@@ -671,14 +781,159 @@ Public Class FormMain
         RectForm.Rect = New Rect(0, 0, BorderForm.ActualWidth, BorderForm.ActualHeight)
         PanForm.Width = BorderForm.ActualWidth + 0.001
         PanForm.Height = BorderForm.ActualHeight + 0.001
-        PanMain.Width = PanForm.Width
-        PanMain.Height = Math.Max(0, PanForm.Height - PanTitle.ActualHeight)
+        UpdatePanMainSize()
         If WindowState = WindowState.Maximized Then WindowState = WindowState.Normal '修复 #1938
+    End Sub
+    '方案 B：内容区通过 Grid 拉伸自动占满（窄图标轨 + 可动画的 Auto 抽屉列）
+    Private IsDrawerCollapsed As Boolean = False
+    Private Sub UpdatePanMainSize()
+        ' PanMain 通过 Stretch 自动随抽屉宽度变化重排，无需固定宽高
+    End Sub
+    Private Function EnsurePanLeftInnerTransform() As TranslateTransform
+        If PanLeftInner Is Nothing Then Return Nothing
+        If TypeOf PanLeftInner.RenderTransform IsNot TranslateTransform Then
+            PanLeftInner.RenderTransform = New TranslateTransform(0, 0)
+        End If
+        Return CType(PanLeftInner.RenderTransform, TranslateTransform)
+    End Function
+    '收起/展开二级抽屉（启动页、AI 与资源详情页只保留窄图标轨；ShowBrand 控制收起时是否显示左上品牌胶囊）
+    Private Sub SetDrawerCollapsed(Collapsed As Boolean, Optional Anime As Boolean = True, Optional ShowBrand As Boolean = True)
+        Try
+            If PanLeft Is Nothing Then Return
+            If IsDrawerCollapsed = Collapsed AndAlso Not AniIsRun("FrmMain Drawer") Then
+                If Collapsed AndAlso Not ShowBrand AndAlso PanLaunchBrand IsNot Nothing Then
+                    AniStop("FrmMain LaunchBrand")
+                    PanLaunchBrand.Visibility = Visibility.Collapsed
+                End If
+                Return
+            End If
+            IsDrawerCollapsed = Collapsed
+            '无动画（初始化或窗口尚未加载）
+            If Not Anime OrElse Not IsLoaded Then
+                AniStop("FrmMain Drawer")
+                AniStop("FrmMain LaunchBrand")
+                PanLeft.Visibility = If(Collapsed, Visibility.Collapsed, Visibility.Visible)
+                PanLeft.Width = If(Collapsed, 0.0, DrawerWidth)
+                PanLeft.Opacity = 1
+                Dim InnerTransInit As TranslateTransform = EnsurePanLeftInnerTransform()
+                If InnerTransInit IsNot Nothing Then InnerTransInit.X = 0
+                If PanLaunchBrand IsNot Nothing Then
+                    PanLaunchBrand.Visibility = If(Collapsed AndAlso ShowBrand, Visibility.Visible, Visibility.Collapsed)
+                    PanLaunchBrand.Opacity = 1
+                    If PanLaunchBrandTrans IsNot Nothing Then PanLaunchBrandTrans.X = 0
+                End If
+                Return
+            End If
+            AniStop("FrmMain Drawer")
+            Dim InnerTrans As TranslateTransform = EnsurePanLeftInnerTransform()
+            If Collapsed Then
+                '展开 → 收起：抽屉向左滑出并被裁切，标题延迟浮现
+                Dim StartWidth As Double = If(Double.IsNaN(PanLeft.Width), PanLeft.ActualWidth, PanLeft.Width)
+                If StartWidth > 0.01 Then
+                    PanLeft.Visibility = Visibility.Visible
+                    AniStart({
+                        AaWidth(PanLeft, -StartWidth, 300, 0, New AniEaseOutFluent(AniEasePower.Strong)),
+                        AaTranslateX(PanLeftInner, -14 - InnerTrans.X, 300, 0, New AniEaseOutFluent(AniEasePower.Middle)),
+                        AaCode(
+                        Sub()
+                            If IsDrawerCollapsed Then
+                                PanLeft.Visibility = Visibility.Collapsed
+                                PanLeft.Width = 0
+                                InnerTrans.X = 0
+                            End If
+                        End Sub, 0, True)
+                    }, "FrmMain Drawer")
+                Else
+                    PanLeft.Width = 0
+                    PanLeft.Visibility = Visibility.Collapsed
+                    InnerTrans.X = 0
+                End If
+                If PanLaunchBrand IsNot Nothing Then
+                    AniStop("FrmMain LaunchBrand")
+                    If ShowBrand Then
+                        PanLaunchBrand.Visibility = Visibility.Visible
+                        PanLaunchBrand.Opacity = 0
+                        If PanLaunchBrandTrans IsNot Nothing Then PanLaunchBrandTrans.X = -10
+                        AniStart({
+                            AaOpacity(PanLaunchBrand, 1, 220, 100, New AniEaseOutFluent(AniEasePower.Weak)),
+                            AaDouble(PanLaunchBrandTrans, TranslateTransform.XProperty, 10, 300, 100, New AniEaseOutFluent(AniEasePower.Middle))
+                        }, "FrmMain LaunchBrand", True)
+                    Else
+                        PanLaunchBrand.Visibility = Visibility.Collapsed
+                    End If
+                End If
+            Else
+                '收起 → 展开：抽屉自左滑入并展开，标题淡出
+                AniStop("FrmMain LaunchBrand")
+                If PanLaunchBrand IsNot Nothing AndAlso PanLaunchBrand.Visibility = Visibility.Visible Then
+                    AniStart({
+                        AaOpacity(PanLaunchBrand, -PanLaunchBrand.Opacity, 100, 0, New AniEaseInFluent(AniEasePower.Weak)),
+                        AaCode(Sub() If Not IsDrawerCollapsed Then PanLaunchBrand.Visibility = Visibility.Collapsed, 0, True)
+                    }, "FrmMain LaunchBrand", True)
+                End If
+                PanLeft.Visibility = Visibility.Visible
+                PanLeft.Opacity = 1
+                Dim StartWidth As Double = If(Double.IsNaN(PanLeft.Width), PanLeft.ActualWidth, PanLeft.Width)
+                If StartWidth < 0.01 Then
+                    PanLeft.Width = 0
+                    InnerTrans.X = -16
+                End If
+                AniStart({
+                    AaWidth(PanLeft, DrawerWidth - PanLeft.Width, 320, 0, New AniEaseOutFluent(AniEasePower.Strong)),
+                    AaTranslateX(PanLeftInner, -InnerTrans.X, 320, 0, New AniEaseOutFluent(AniEasePower.Middle)),
+                    AaCode(
+                    Sub()
+                        If Not IsDrawerCollapsed Then
+                            PanLeft.Width = DrawerWidth
+                            InnerTrans.X = 0
+                        End If
+                    End Sub, 0, True)
+                }, "FrmMain Drawer")
+            End If
+        Catch ex As Exception
+            Logger.Warn(ex, "切换抽屉动画失败")
+        End Try
     End Sub
 
     '最小化
     Private Sub BtnTitleMin_Click() Handles BtnTitleMin.Click
         WindowState = WindowState.Minimized
+    End Sub
+
+    '方案 B 布局常量
+    Public Const RailWidth As Double = 62
+    Public Const DrawerWidth As Double = 224
+    Private Const MaxLogo As String = "F1 M0,0 h14 v14 h-14 v-14 Z M2,2 v10 h10 v-10 h-10 Z"
+    Private Const RestoreLogo As String = "F1 M5,0 h9 v9 h-9 z M2,4 h2 v7 h7 v2 h-9 z"
+    Private IsWindowMaxed As Boolean = False
+    Private MaxRestoreBounds As Rect
+
+    '最大化 / 还原（自定义尺寸切换，避开 AllowsTransparency 下 WindowState.Maximized 的越界问题）
+    Private Sub BtnTitleMax_Click(sender As Object, e As RoutedEventArgs) Handles BtnTitleMax.Click
+        ToggleMaximize()
+    End Sub
+    Public Sub ToggleMaximize()
+        Try
+            If IsWindowMaxed Then
+                Left = MaxRestoreBounds.Left
+                Top = MaxRestoreBounds.Top
+                Width = MaxRestoreBounds.Width
+                Height = MaxRestoreBounds.Height
+                IsWindowMaxed = False
+            Else
+                MaxRestoreBounds = New Rect(Left, Top, Width, Height)
+                Dim Area As System.Drawing.Rectangle = My.Computer.Screen.WorkingArea
+                Left = GetWPFSize(Area.Left)
+                Top = GetWPFSize(Area.Top)
+                Width = GetWPFSize(Area.Width)
+                Height = GetWPFSize(Area.Height)
+                IsWindowMaxed = True
+            End If
+            BtnTitleMax.Logo = If(IsWindowMaxed, RestoreLogo, MaxLogo)
+            BtnTitleMax.ToolTip = If(IsWindowMaxed, "向下还原", "最大化")
+        Catch ex As Exception
+            Logger.Warn(ex, "切换窗口最大化失败")
+        End Try
     End Sub
 
     '液态玻璃背景刷
@@ -898,6 +1153,9 @@ Public Class FormMain
                 ShapeTitleLogo.Visibility = Visibility.Collapsed
                 LabTitleLogo.Visibility = Visibility.Collapsed
                 ImageTitleLogo.Visibility = Visibility.Collapsed
+                ShapeLaunchLogo.Visibility = Visibility.Collapsed
+                LabLaunchLogo.Visibility = Visibility.Collapsed
+                ImageLaunchLogo.Visibility = Visibility.Collapsed
                 If Not IsNothing(FrmSetupUI) Then 'TODO: 和 FrmSetupUI 解耦
                     FrmSetupUI.CheckLogoLeft.Visibility = Visibility.Visible
                     FrmSetupUI.PanLogoText.Visibility = Visibility.Collapsed
@@ -907,6 +1165,9 @@ Public Class FormMain
                 ShapeTitleLogo.Visibility = Visibility.Collapsed
                 LabTitleLogo.Visibility = Visibility.Visible
                 ImageTitleLogo.Visibility = Visibility.Collapsed
+                ShapeLaunchLogo.Visibility = Visibility.Collapsed
+                LabLaunchLogo.Visibility = Visibility.Visible
+                ImageLaunchLogo.Visibility = Visibility.Collapsed
                 If Not IsNothing(FrmSetupUI) Then
                     FrmSetupUI.CheckLogoLeft.Visibility = Visibility.Collapsed
                     FrmSetupUI.PanLogoText.Visibility = Visibility.Collapsed
@@ -916,6 +1177,9 @@ Public Class FormMain
                 ShapeTitleLogo.Visibility = Visibility.Collapsed
                 LabTitleLogo.Visibility = Visibility.Visible
                 ImageTitleLogo.Visibility = Visibility.Collapsed
+                ShapeLaunchLogo.Visibility = Visibility.Collapsed
+                LabLaunchLogo.Visibility = Visibility.Visible
+                ImageLaunchLogo.Visibility = Visibility.Collapsed
                 If Not IsNothing(FrmSetupUI) Then
                     FrmSetupUI.CheckLogoLeft.Visibility = Visibility.Collapsed
                     FrmSetupUI.PanLogoText.Visibility = Visibility.Visible
@@ -925,6 +1189,9 @@ Public Class FormMain
                 ShapeTitleLogo.Visibility = Visibility.Collapsed
                 LabTitleLogo.Visibility = Visibility.Collapsed
                 ImageTitleLogo.Visibility = Visibility.Visible
+                ShapeLaunchLogo.Visibility = Visibility.Collapsed
+                LabLaunchLogo.Visibility = Visibility.Collapsed
+                ImageLaunchLogo.Visibility = Visibility.Visible
                 If Not IsNothing(FrmSetupUI) Then
                     FrmSetupUI.CheckLogoLeft.Visibility = Visibility.Collapsed
                     FrmSetupUI.PanLogoText.Visibility = Visibility.Collapsed
@@ -936,14 +1203,24 @@ Public Class FormMain
                     ImageTitleLogo.Source = Nothing
                     Logger.Error(ex, "显示标题栏图片失败", LogBehavior.Alert)
                 End Try
+                Try
+                    ImageLaunchLogo.Source = Paths.Base & "PCL\Logo.png"
+                Catch ex As Exception
+                    ImageLaunchLogo.Source = Nothing
+                End Try
         End Select
+        If RectDrawerHeaderDivider IsNot Nothing Then
+            RectDrawerHeaderDivider.Visibility = If(Settings.Get(Of Integer)("UiLogoType") = 0, Visibility.Collapsed, Visibility.Visible)
+        End If
+        If RectLaunchDivider IsNot Nothing Then
+            RectLaunchDivider.Visibility = If(Settings.Get(Of Integer)("UiLogoType") = 0, Visibility.Collapsed, Visibility.Visible)
+        End If
         FrmSetupUI?.CardLogo.TriggerForceResize()
         '标题栏文本
         Dim LogoText As String = Settings.Get(Of String)("UiLogoText")
         If Settings.Get(Of Integer)("UiLogoType") = 1 OrElse String.IsNullOrEmpty(LogoText) Then LogoText = "PCL-ForK"
         LabTitleLogo.Text = LogoText
-        '标题栏文本是否居左
-        PanTitleMain.ColumnDefinitions(0).Width = New GridLength(If(Settings.Get(Of Boolean)("UiLogoLeft") AndAlso Settings.Get(Of Integer)("UiLogoType") = 0, 0, 1), GridUnitType.Star)
+        If LabLaunchLogo IsNot Nothing Then LabLaunchLogo.Text = LogoText
     End Sub
 
 #End Region
@@ -1356,10 +1633,6 @@ Public Class FormMain
         Other = 4
         Experiment = 5
         ''' <summary>
-        ''' 聊天室。
-        ''' </summary>
-        Chat = 99
-        ''' <summary>
         ''' 版本选择。这是一个副页面。
         ''' </summary>
         InstanceSelect = 6
@@ -1379,6 +1652,11 @@ Public Class FormMain
         ''' 帮助详情。这是一个副页面。
         ''' </summary>
         HelpDetail = 10
+        AI = 11
+        ''' <summary>
+        ''' 衣橱（仅正版账号可见）。
+        ''' </summary>
+        Wardrobe = 12
     End Enum
     ''' <summary>
     ''' 次要页面种类。其数值必须与 StackPanel 中的下标一致。
@@ -1392,7 +1670,8 @@ Public Class FormMain
         DownloadDataPack = 4
         DownloadResourcePack = 5
         DownloadShader = 6
-        DownloadBedrock = 7
+        DownloadSkin = 7
+        DownloadBedrock = 25
         DownloadUpload = 8
         SetupLaunch = 0
         SetupLink = 1
@@ -1406,7 +1685,6 @@ Public Class FormMain
         OtherLitematic = 6
         OtherModdev = 7
         OtherAI = 8
-        OtherChat = 10
         InstanceOverall = 0
         InstanceSetup = 1
         InstanceModify = 2
@@ -1418,14 +1696,12 @@ Public Class FormMain
         DownloadMap = 11
         InstanceFile = 6
         InstanceTranslate = 7
+        InstanceSeed = 8
         InstanceResourcePack = 12
         InstanceShaderPack = 13
         InstanceDataPack = 14
         InstanceConfig = 15
-        InstanceShare = 17
-        InstanceServer = 18
         OtherStats = 11
-        OtherServers = 19
         OtherLitematic3D = 21
         DownloadLitematic = 23
         DownloadLitematic3D = 24
@@ -1433,6 +1709,24 @@ Public Class FormMain
     ''' <summary>
     ''' 获取次级页面的名称。若并非次级页面则返回空字符串，故可以以此判断是否为次级页面。
     ''' </summary>
+    '资源详情页标题：中文名 (EnglishName)；无中文名时只显示原名
+    Private Function ResourceDetailTitle(Project As ResourceProject) As String
+        Try
+            If Project Is Nothing Then Return ""
+            Dim RawName As String = If(Project.RawName, "").Trim()
+            Dim TransName As String = If(Project.TranslatedName, "").Trim()
+            If String.IsNullOrEmpty(TransName) OrElse TransName = RawName Then Return RawName
+            Dim ChineseName As String = TransName
+            If ChineseName.Contains(" (") Then ChineseName = ChineseName.BeforeFirst(" (")
+            If ChineseName.Contains(" | ") Then ChineseName = ChineseName.BeforeFirst(" | ")
+            ChineseName = ChineseName.Trim()
+            If String.IsNullOrEmpty(ChineseName) OrElse String.Equals(ChineseName, RawName, StringComparison.OrdinalIgnoreCase) Then Return RawName
+            If String.IsNullOrEmpty(RawName) Then Return ChineseName
+            Return $"{ChineseName} ({RawName})"
+        Catch ex As Exception
+            Return ""
+        End Try
+    End Function
     Private Function PageNameGet(Stack As PageStackData) As String
         Select Case Stack.Page
             Case PageType.InstanceSelect
@@ -1442,7 +1736,7 @@ Public Class FormMain
             Case PageType.InstanceSetup
                 Return "版本设置 - " & If(PageInstanceLeft.Instance Is Nothing, "未知版本", PageInstanceLeft.Instance.Name)
             Case PageType.ResourceDetail
-                Return CType(Stack.Additional(0), ResourceProject).TranslatedName
+                Return ResourceDetailTitle(CType(Stack.Additional(0), ResourceProject))
             Case PageType.HelpDetail
                 Return CType(Stack.Additional(0), HelpEntry).Title
 
@@ -1558,8 +1852,6 @@ Public Class FormMain
                 Return "other"
             Case PageType.Experiment
                 Return "experiment"
-            Case PageType.Chat
-                Return "chat"
             Case Else
                 Return ""
         End Select
@@ -1634,13 +1926,15 @@ Public Class FormMain
             '切换到主页面
             PageChangeExit()
             IsChangingPage = True '防止下面的勾选直接触发了 PageChangeActual
-            CType(PanTitleSelect.Children(Stack), MyRadioButton).SetChecked(True, True, PageNameGet(PageCurrent) = "")
+            Dim RailButton As MyRailButton = RailButtonOf(Stack.Page)
+            If RailButton IsNot Nothing Then RailButton.SetChecked(True, True, PageNameGet(PageCurrent) = "")
             IsChangingPage = False
             Select Case Stack.Page
                 Case PageType.Download
                     If FrmDownloadLeft Is Nothing Then FrmDownloadLeft = New PageDownloadLeft
-                    If CInt(SubType) < FrmDownloadLeft.PanItem.Children.Count Then
-                        CType(FrmDownloadLeft.PanItem.Children(SubType), MyListItem).SetChecked(True, True, Stack = PageCurrent)
+                    Dim DownloadItem As MyListItem = FrmDownloadLeft.PanItem.Children.OfType(Of MyListItem)().FirstOrDefault(Function(i) i.Tag IsNot Nothing AndAlso i.Tag.ToString() = CInt(SubType).ToString())
+                    If DownloadItem IsNot Nothing Then
+                        DownloadItem.SetChecked(True, True, Stack = PageCurrent)
                     End If
                 Case PageType.Setup
                     If FrmSetupLeft Is Nothing Then FrmSetupLeft = New PageSetupLeft
@@ -1673,14 +1967,18 @@ Public Class FormMain
     ''' <summary>
     ''' 通过点击导航栏改变页面。
     ''' </summary>
-    Private Sub BtnTitleSelect_Click(sender As MyRadioButton, raiseByMouse As Boolean) Handles BtnTitleSelect0.Check, BtnTitleSelect1.Check, BtnTitleSelect2.Check, BtnTitleSelectChat.Check, BtnTitleSelect3.Check, BtnTitleSelect4.Check, BtnTitleSelect5.Check
+    Private Sub BtnTitleSelect_Click(sender As MyRailButton, raiseByMouse As Boolean) Handles BtnTitleSelect0.Check, BtnTitleSelect1.Check, BtnTitleSelect2.Check, BtnTitleSelect3.Check, BtnTitleSelect4.Check, BtnTitleSelect5.Check, BtnTitleSelectAI.Check, BtnTitleSelectWardrobe.Check
         If IsChangingPage Then Return
+        RefreshDrawerTitle(Val(sender.Tag))
         PageChangeActual(Val(sender.Tag))
     End Sub
     ''' <summary>
     ''' 通过点击返回按钮或手动触发返回来改变页面。
     ''' </summary>
-    Public Sub PageBack() Handles BtnTitleInner.Click
+    Private Sub TitleInner_MouseUp(sender As Object, e As MouseButtonEventArgs)
+        PageBack()
+    End Sub
+    Public Sub PageBack()
         If PageStack.Any() Then
             PageChangeActual(PageStack(0))
         Else
@@ -1699,6 +1997,10 @@ Public Class FormMain
             Return
         End If
         PageLockHide()
+        If Stack.Page = PageType.Wardrobe AndAlso Not ModCape.IsOfficialLogin() Then
+            PageChange(PageType.Launch)
+            Return
+        End If
         If PageCurrent = Stack AndAlso (PageCurrentSub = SubType OrElse SubType = -1) Then Return
         If Stack.Page = PageType.InstanceSetup AndAlso PageInstanceLeft.Instance IsNot Nothing AndAlso McInstanceLock.IsLocked(PageInstanceLeft.Instance) Then
             Hint("该版本正在被修改，暂时无法进入版本设置！", HintType.Red)
@@ -1731,17 +2033,13 @@ Public Class FormMain
                         PageStack.Insert(0, PageCurrent)
                     End If
                 Else
-                    '主页面 → 子页面，进入
-                    PanTitleInner.Visibility = Visibility.Visible
-                    PanTitleMain.IsHitTestVisible = False
+                    '主页面 → 子页面，进入（内容区顶部显示返回按钮与标题；抽屉与图标轨保持不变）
                     PanTitleInner.IsHitTestVisible = True
                     PageNameRefresh(Stack)
+                    PanTitleInner.Opacity = 0
+                    PanTitleInner.Visibility = Visibility.Visible
                     AniStart({
-                        AaOpacity(PanTitleMain, -PanTitleMain.Opacity, 150),
-                        AaX(PanTitleMain, 12 - PanTitleMain.Margin.Left, 150,, New AniEaseInFluent(AniEasePower.Weak)),
-                        AaOpacity(PanTitleInner, 1 - PanTitleInner.Opacity, 150, 200),
-                        AaX(PanTitleInner, -PanTitleInner.Margin.Left, 350, 200, New AniEaseOutBack),
-                        AaCode(Sub() PanTitleMain.Visibility = Visibility.Collapsed,, True)
+                        AaOpacity(PanTitleInner, 1, 180, 60)
                     }, "FrmMain Titlebar FirstLayer")
                     PageStack.Insert(0, PageCurrent)
                 End If
@@ -1751,16 +2049,23 @@ Public Class FormMain
 #Region "实际更改页面框架 UI"
             PageLast = PageCurrent
             PageCurrent = Stack
+            If IsMainPage(Stack.Page) Then LastMainModule = Stack.Page
+            RefreshDrawerTitle(If(IsMainPage(Stack.Page), Stack.Page, LastMainModule))
+            UpdateLaunchBrandTitle(Stack.Page)
+            Dim IsBrandPage As Boolean = PageName = "" AndAlso (Stack.Page = PageType.Launch OrElse Stack.Page = PageType.AI)
+            '资源详情页收起抽屉，避免留下空白侧栏；左上角由返回胶囊显示资源名
+            SetDrawerCollapsed(IsBrandPage OrElse Stack.Page = PageType.ResourceDetail, True, IsBrandPage)
             Select Case Stack.Page
                 Case PageType.Launch '启动
-                    PageChangeAnim(FrmLaunchLeft, FrmLaunchRight)
+                    PageChangeAnim(New MyPageLeft, FrmLaunchRight)
                 Case PageType.Download '下载
                     If FrmDownloadLeft Is Nothing Then FrmDownloadLeft = New PageDownloadLeft
                     'PageGet 方法会在未设置 SubType 时指定默认值，并建立相关页面的实例
                     PageChangeAnim(FrmDownloadLeft, FrmDownloadLeft.PageGet(SubType))
                 Case PageType.Link '联机
                     If FrmLinkMain Is Nothing Then FrmLinkMain = New PageLinkMain
-                    PageChangeAnim(New MyPageLeft, FrmLinkMain)
+                    If FrmLinkLeft Is Nothing Then FrmLinkLeft = New PageLinkLeft
+                    PageChangeAnim(FrmLinkLeft, FrmLinkMain)
                 Case PageType.Setup '设置
                     If FrmSetupLeft Is Nothing Then FrmSetupLeft = New PageSetupLeft
                     PageChangeAnim(FrmSetupLeft, FrmSetupLeft.PageGet(SubType))
@@ -1770,9 +2075,13 @@ Public Class FormMain
             Case PageType.Experiment '实验
                 If FrmExperimentLeft Is Nothing Then FrmExperimentLeft = New PageExperimentLeft
                 PageChangeAnim(FrmExperimentLeft, FrmExperimentLeft.PageGet(SubType))
-                Case PageType.Chat '聊天室
-                    If FrmOtherChat Is Nothing Then FrmOtherChat = New PageOtherChat
-                    PageChangeAnim(New MyPageLeft, FrmOtherChat)
+            Case PageType.AI 'AI 助手
+                If FrmOtherAI Is Nothing Then FrmOtherAI = New PageOtherAI
+                PageChangeAnim(New MyPageLeft, FrmOtherAI)
+            Case PageType.Wardrobe '衣橱
+                If FrmWardrobeLeft Is Nothing Then FrmWardrobeLeft = New PageWardrobeLeft
+                If FrmWardrobe Is Nothing Then FrmWardrobe = New PageWardrobe
+                PageChangeAnim(FrmWardrobeLeft, FrmWardrobe)
                 Case PageType.InstanceSelect '版本选择
                     If FrmSelectLeft Is Nothing Then FrmSelectLeft = New PageSelectLeft
                     If FrmSelectRight Is Nothing Then FrmSelectRight = New PageSelectRight
@@ -1815,6 +2124,8 @@ Public Class FormMain
 
     Private Sub PageChangeAnim(TargetLeft As FrameworkElement, TargetRight As FrameworkElement)
         AniStop("FrmMain LeftChange")
+        AniStop("FrmMain PageChangeLeft")
+        AniStop("FrmMain PageChangeRight")
         AniStop("PageLeft PageChange") '停止左边栏变更导致的右页面切换动画，防止它与本动画一起触发多次 PageOnEnter
         AniControlEnabled += 1
         '清除新页面关联性
@@ -1822,47 +2133,64 @@ Public Class FormMain
         If TargetRight IsNot Nothing AndAlso TargetRight.Parent IsNot Nothing Then TargetRight.SetValue(ContentPresenter.ContentProperty, Nothing)
         PageLeft = TargetLeft
         PageRight = TargetRight
-        '触发页面通用动画
+        '计算新页面的入场位移（按导航方向滑动；启动页使用浮入）
+        Dim EnterX As Double = 0, EnterY As Double = 16, EnterScale As Double = 0.98
+        Try
+            Dim NewPage As PageType = If(PageCurrent IsNot Nothing, PageCurrent.Page, PageType.Launch)
+            Dim OldPage As PageType = If(PageLast IsNot Nothing, PageLast.Page, NewPage)
+            If NewPage = PageType.Launch Then
+                '回到启动页：控制台卡片自下而上浮入
+                EnterX = 0 : EnterY = 20 : EnterScale = 0.965
+            ElseIf OldPage = PageType.Launch Then
+                EnterX = 20 : EnterY = 6 : EnterScale = 0.99
+            ElseIf IsMainPage(NewPage) AndAlso IsMainPage(OldPage) Then
+                Dim Direction As Double = If(NewPage > OldPage, 1.0, -1.0)
+                EnterX = 20 * Direction : EnterY = 6 : EnterScale = 0.99
+            ElseIf NewPage > OldPage Then
+                EnterX = 16 : EnterY = 8 : EnterScale = 0.99
+            Else
+                EnterX = -16 : EnterY = 8 : EnterScale = 0.99
+            End If
+        Catch ex As Exception
+        End Try
+        '触发旧页面退出动画
         CType(PanMainLeft.Child, MyPageLeft).TriggerHideAnimation()
         CType(PanMainRight.Child, MyPageRight).PageOnExit()
         AniControlEnabled -= 1
-        '执行动画
+        '执行切换动画：先让旧页退场，再换入新页入场
+        Dim SwapDelay As Integer = 120
         AniStart({
             AaCode(
             Sub()
                 AniControlEnabled += 1
-                '把新页面添加进容器
                 PanMainLeft.Child = PageLeft
                 PageLeft.Opacity = 0
                 PanMainLeft.Background = Nothing
                 AniControlEnabled -= 1
                 RunInUi(Sub() PanMainLeft_Resize(PanMainLeft.ActualWidth), True)
-            End Sub, 110),
+            End Sub, SwapDelay),
             AaCode(
             Sub()
-                '延迟触发页面通用动画，以使得在 Loaded 事件中加载的控件得以处理
                 PageLeft.Opacity = 1
                 PageLeft.TriggerShowAnimation()
-            End Sub, 30, True)
+            End Sub, 16, True)
         }, "FrmMain PageChangeLeft")
         AniStart({
             AaCode(
             Sub()
                 AniControlEnabled += 1
                 CType(PanMainRight.Child, MyPageRight).PageOnForceExit()
-                '把新页面添加进容器
                 PanMainRight.Child = PageRight
                 PageRight.Opacity = 0
                 PanMainRight.Background = Nothing
                 AniControlEnabled -= 1
                 RunInUi(Sub() BtnExtraBack.ShowRefresh(), True)
-            End Sub, 110),
+            End Sub, SwapDelay),
             AaCode(
             Sub()
-                '延迟触发页面通用动画，以使得在 Loaded 事件中加载的控件得以处理
                 PageRight.Opacity = 1
-                PageRight.PageOnEnter()
-            End Sub, 30, True)
+                PageRight.PageOnEnter(EnterX, EnterY, EnterScale)
+            End Sub, 16, True)
         }, "FrmMain PageChangeRight")
     End Sub
     ''' <summary>
@@ -1870,20 +2198,13 @@ Public Class FormMain
     ''' </summary>
     Private Sub PageChangeExit()
         If PageStack.Any Then
-            '子页面 → 主页面，退出
-            PanTitleMain.Visibility = Visibility.Visible
-            PanTitleMain.IsHitTestVisible = True
+            '子页面 → 主页面，退出（隐藏内容区顶部的返回按钮与标题）
             PanTitleInner.IsHitTestVisible = False
             AniStart({
-                AaOpacity(PanTitleInner, -PanTitleInner.Opacity, 150),
-                AaX(PanTitleInner, -18 - PanTitleInner.Margin.Left, 150,, New AniEaseInFluent),
-                AaOpacity(PanTitleMain, 1 - PanTitleMain.Opacity, 150, 200),
-                AaX(PanTitleMain, -PanTitleMain.Margin.Left, 350, 200, New AniEaseOutBack(AniEasePower.Weak)),
+                AaOpacity(PanTitleInner, -PanTitleInner.Opacity, 120),
                 AaCode(Sub() PanTitleInner.Visibility = Visibility.Collapsed,, True)
             }, "FrmMain Titlebar FirstLayer")
             PageStack.Clear()
-        Else
-            '主页面 → 主页面，无事发生
         End If
     End Sub
 
@@ -2045,5 +2366,66 @@ Public Class FormMain
 
 
 
+
+    '================ 方案 B：窄图标轨 + 二级抽屉 辅助方法 ================
+    Private LastMainModule As Integer = 0
+    '主模块（含独立 AI 页面）
+    Private Shared Function IsMainPage(P As PageType) As Boolean
+        Return P <= PageType.Experiment OrElse P = PageType.AI OrElse P = PageType.Wardrobe
+    End Function
+    '获取图标轨按钮
+    Private Function RailButtonOf(P As PageType) As MyRailButton
+        Select Case P
+            Case PageType.Launch : Return BtnTitleSelect0
+            Case PageType.Download : Return BtnTitleSelect1
+            Case PageType.Link : Return BtnTitleSelect2
+            Case PageType.Setup : Return BtnTitleSelect3
+            Case PageType.Other : Return BtnTitleSelect4
+            Case PageType.Experiment : Return BtnTitleSelect5
+            Case PageType.AI : Return BtnTitleSelectAI
+            Case PageType.Wardrobe : Return BtnTitleSelectWardrobe
+            Case Else : Return Nothing
+        End Select
+    End Function
+    '更新左上角品牌标签的模块标题（抽屉收起时显示）
+    Private Sub UpdateLaunchBrandTitle(Page As PageType)
+        Try
+            If LabLaunchBrandTitle IsNot Nothing Then LabLaunchBrandTitle.Text = If(Page = PageType.AI, "AI 助手", "启动")
+        Catch ex As Exception
+        End Try
+    End Sub
+    '按正版登录状态显示或隐藏衣橱入口
+    Public Sub RefreshWardrobeRailVisibility()
+        RunInUi(Sub()
+                    Try
+                        If BtnTitleSelectWardrobe Is Nothing Then Return
+                        Dim Visible As Boolean = ModCape.IsOfficialLogin()
+                        BtnTitleSelectWardrobe.Visibility = If(Visible, Visibility.Visible, Visibility.Collapsed)
+                        If Not Visible AndAlso PageCurrent IsNot Nothing AndAlso PageCurrent.Page = PageType.Wardrobe Then
+                            PageChange(PageType.Launch)
+                        End If
+                    Catch ex As Exception
+                        Logger.Warn(ex, "刷新衣橱入口失败")
+                    End Try
+                End Sub)
+    End Sub
+    '刷新抽屉头部标题（始终对应主模块，子页面标题只在内容区顶部显示，避免重复）
+    Public Sub RefreshDrawerTitle(Page As Integer)
+        Try
+            Dim Title As String = "启动"
+            Select Case Page
+                Case PageType.Launch : Title = "启动"
+                Case PageType.Download : Title = "下载"
+                Case PageType.Link : Title = "联机"
+                Case PageType.Setup : Title = "设置"
+                Case PageType.Other : Title = "工具"
+                Case PageType.Experiment : Title = "实验"
+                Case PageType.AI : Title = "AI 助手"
+                Case PageType.Wardrobe : Title = "衣橱"
+            End Select
+            If LabDrawerTitle.Text <> Title Then LabDrawerTitle.Text = Title
+        Catch ex As Exception
+        End Try
+    End Sub
 
 End Class

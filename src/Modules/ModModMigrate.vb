@@ -44,8 +44,7 @@ Public Module ModModMigrate
         End Property
     End Class
 
-    Private ReadOnly ProxyRoot As String = "http://189.105.65.219:8899/modrinth.php?_p="
-    Private ReadOnly RelayRoot As String = "http://189.105.65.219:8899/fileget.php?u="
+    Private ReadOnly ProxyRoot As String = "https://mod.mcimirror.top/modrinth"
 
     ''' <summary>
     ''' 列出所有已加载的实例。
@@ -85,7 +84,7 @@ Public Module ModModMigrate
             Try
                 Item.Sha1 = FileSha1(FilePath)
                 Dim Inner As String = "/v2/version_file/" & Item.Sha1 & "?algorithm=sha1"
-            Dim Json As String = NetRequestByClient(ProxyRoot & Uri.EscapeDataString(Inner), Timeout:=8000, MakeLog:=False)
+            Dim Json As String = NetRequestByClient(ProxyRoot & Inner, Timeout:=8000, MakeLog:=False)
                 Dim Obj As JObject = JObject.Parse(Json)
                 Item.ProjectId = If(Obj("project_id") Is Nothing, "", Obj("project_id").ToString())
                 Item.SourceVersion = If(Obj("version_number") Is Nothing, "", Obj("version_number").ToString())
@@ -124,7 +123,7 @@ Public Module ModModMigrate
         Try
             Item.Sha1 = FileSha1(FilePath)
             Dim Inner As String = "/v2/version_file/" & Item.Sha1 & "?algorithm=sha1"
-            Dim Json As String = NetRequestByClient(ProxyRoot & Uri.EscapeDataString(Inner), Timeout:=8000, MakeLog:=False)
+            Dim Json As String = NetRequestByClient(ProxyRoot & Inner, Timeout:=8000, MakeLog:=False)
             Dim Obj As JObject = JObject.Parse(Json)
             Item.ProjectId = If(Obj("project_id") Is Nothing, "", Obj("project_id").ToString())
             Item.SourceVersion = If(Obj("version_number") Is Nothing, "", Obj("version_number").ToString())
@@ -232,7 +231,7 @@ Public Module ModModMigrate
                     Ok += 1
                     Continue For
                 End If
-                Dim Bytes As Byte() = DownloadBytes(RelayRoot & Uri.EscapeDataString(Item.TargetUrl))
+                Dim Bytes As Byte() = DownloadBytes(DlSourceModGet(Item.TargetUrl))
                 If Bytes Is Nothing OrElse Bytes.Length = 0 Then Throw New Exception("下载内容为空")
                 IO.File.WriteAllBytes(Dest, Bytes)
                 Ok += 1

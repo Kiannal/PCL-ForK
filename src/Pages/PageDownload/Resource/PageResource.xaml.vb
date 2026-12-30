@@ -4,6 +4,8 @@ Imports System.Windows.Markup
 Public Class PageResource
 
     Private PclOnlyMode As Boolean = False
+    Private MapCatalogMode As Boolean = False
+    Private MapUiReady As Boolean = False
     Private PclLoadStartedAt As Date = Date.MinValue
     ''' <summary>
     ''' 强制只读 PCL 资源通道，不发起在线搜索。
@@ -86,17 +88,17 @@ Public Class PageResource
 
     Private Sub PageResource_Loaded(sender As Object, e As EventArgs) Handles Me.Loaded
         If ForcePclOnly Then
-            ApplyPclOnly()
+            If PclTypeKey() = "map" Then ApplyMapCatalogMode() Else ApplyPclOnly()
         End If
         '只有从左侧「PCL资源」子菜单进入时才切成只读 PCL-ForK 模式，普通入口保持原样
         AddHandler ModMain.PclSourceRequested, Sub(Key As String)
             If Key <> PclTypeKey() Then Return
             ModMain.PclSourceType = ""
-            ApplyPclOnly()
+            If PclTypeKey() = "map" Then ApplyMapCatalogMode() Else ApplyPclOnly()
         End Sub
         If ModMain.PclSourceType.Length > 0 AndAlso ModMain.PclSourceType = PclTypeKey() Then
             ModMain.PclSourceType = ""
-            ApplyPclOnly()
+            If PclTypeKey() = "map" Then ApplyMapCatalogMode() Else ApplyPclOnly()
         End If
         Static IsFirstLoaded As Boolean = False
         '不知道从 Initialized 改成 Loaded 会不会有问题，但用 Initialized 会导致初始的筛选器修改被覆盖回默认值
@@ -131,7 +133,7 @@ Public Class PageResource
         If IsFirstLoaded Then Return
         IsFirstLoaded = True
         HasLoadedOnce = True
-        If PclOnlyMode Then Return
+        If PclOnlyMode OrElse MapCatalogMode Then Return
         '加载器初始化
         CType(Parent, MyPageRight).PageLoaderInit(Load, PanLoad, PanContent, PanAlways, Loader, AddressOf Load_OnFinish, AddressOf LoaderInput)
         '将最高 Drop 加入筛选
@@ -296,6 +298,10 @@ Public Class PageResource
     End Sub
     '搜索按钮
     Private Sub StartNewSearch() Handles BtnSearchRun.Click
+        If MapCatalogMode Then
+            RenderMapCatalog()
+            Exit Sub
+        End If
         If PclOnlyMode Then
             LoadPclUploads(True)
             Exit Sub
@@ -326,6 +332,16 @@ Public Class PageResource
 
     '重置按钮
     Private Sub ResetFilter() Handles BtnSearchReset.Click
+        If MapCatalogMode Then
+            MapUiReady = False
+            TextSearchName.Text = ""
+            ComboSearchTag.SelectedIndex = 0
+            ComboSearchSort.SelectedIndex = 0
+            MapUiReady = True
+            RenderMapCatalog()
+            ScrollToTop()
+            Return
+        End If
         Dim WasFavoriteView As Boolean = IsFavoriteView
         If IsFavoriteView Then
             IsFavoriteView = False
@@ -349,6 +365,10 @@ Public Class PageResource
             Storage = New ResourceSearcher.SearchResult
             CType(Parent, MyPageRight).PageLoaderRestart()
         End If
+    End Sub
+
+    Private Sub ComboSearchTag_SelectionChanged() Handles ComboSearchTag.SelectionChanged
+        If MapCatalogMode AndAlso MapUiReady Then RenderMapCatalog()
     End Sub
 
     '版本选择
@@ -627,6 +647,7 @@ If Url.Length = 0 Then
 
     Private Sub ApplyPclOnly()
         PclOnlyMode = True
+        MapCatalogMode = False
         PanContent.Visibility = Visibility.Collapsed
         PanContent.MaxHeight = 0
         PanContent.Height = 0
@@ -641,6 +662,110 @@ If Url.Length = 0 Then
         If ComboSearchSource.Items.Count > 3 Then ComboSearchSource.SelectedIndex = 3
         LoadPclUploads(True)
     End Sub
+
+    ''' <summary>
+    ''' 地图页使用内置精选地图目录，不依赖已下线的上传服务器。
+    ''' </summary>
+    Private Sub ApplyMapCatalogMode()
+        MapCatalogMode = True
+        PclOnlyMode = False
+        MapUiReady = False
+        PanContent.Visibility = Visibility.Collapsed
+        PanContent.MaxHeight = 0
+        PanContent.Height = 0
+        PanContent.Opacity = 0
+        PanLoad.Visibility = Visibility.Collapsed
+        PanLoad.Opacity = 0
+        PanPclUploads.Visibility = Visibility.Visible
+        PanPclUploads.Title = "地图资源 · 精选合集"
+        LabPclUploadsDesc.Text = "以下地图来自苦力怕论坛玩家的分享，点击可预览封面并前往下载页。"
+        LabSearchSource.Visibility = Visibility.Collapsed
+        ComboSearchSource.Visibility = Visibility.Collapsed
+        LabSearchVersion.Visibility = Visibility.Collapsed
+        TextSearchVersion.Visibility = Visibility.Collapsed
+        ComboSearchLoader.Visibility = Visibility.Collapsed
+        BtnFavoriteView.Visibility = Visibility.Collapsed
+        BtnSearchInstallModPack.Visibility = Visibility.Collapsed
+        LabSearchSort.Visibility = Visibility.Collapsed
+        ComboSearchSort.Visibility = Visibility.Collapsed
+        ComboSearchTag.SelectedIndex = 0
+        MapUiReady = True
+        RenderMapCatalog()
+    End Sub
+
+    Private Sub RenderMapCatalog()
+        Try
+            Dim CategoryKey As String = ""
+            Dim TagItem As MyComboBoxItem = TryCast(ComboSearchTag.SelectedItem, MyComboBoxItem)
+            If TagItem IsNot Nothing Then CategoryKey = If(TagItem.Tag?.ToString(), "")
+            Dim Keyword As String = If(TextSearchName.Text, "").Trim()
+            Dim SortTag As String = "0"
+            Dim SortItem As MyComboBoxItem = TryCast(ComboSearchSort.SelectedItem, MyComboBoxItem)
+            If SortItem IsNot Nothing Then SortTag = If(SortItem.Tag?.ToString(), "0")
+            Dim Matched As New List(Of MapCatalogItem)
+            For Each Item In ModMapCatalog.Items
+                If CategoryKey.Length > 0 AndAlso Item.Category <> CategoryKey Then Continue For
+                If Keyword.Length > 0 AndAlso
+                   Item.Name.IndexOf(Keyword, StringComparison.OrdinalIgnoreCase) < 0 AndAlso
+                   Item.Description.IndexOf(Keyword, StringComparison.OrdinalIgnoreCase) < 0 AndAlso
+                   Item.CategoryName.IndexOf(Keyword, StringComparison.OrdinalIgnoreCase) < 0 AndAlso
+                   Item.Version.IndexOf(Keyword, StringComparison.OrdinalIgnoreCase) < 0 Then Continue For
+                Matched.Add(Item)
+            Next
+            If SortTag = "5" Then
+                Matched.Sort(Function(A, B) String.Compare(A.Name, B.Name, StringComparison.CurrentCulture))
+            End If
+            PanPclList.Children.Clear()
+            Logger.Info($"[MapCatalog] category={CategoryKey} keyword={Keyword} matched={Matched.Count}")
+            If Matched.Count = 0 Then
+                PanPclList.Children.Add(New TextBlock() With {
+                    .Text = "没有找到匹配的地图，试试切换分类或更换关键词。",
+                    .FontSize = 12.5, .Opacity = 0.6, .Margin = New Thickness(0, 6, 0, 6)
+                })
+            End If
+            For Each Item In Matched
+                PanPclList.Children.Add(CreateMapCatalogRow(Item))
+            Next
+            LabPclUploadsDesc.Text = $"共 {ModMapCatalog.Items.Count} 张精选地图（来源：苦力怕论坛），当前显示 {Matched.Count} 张。点击条目可预览封面并前往下载页。"
+        Catch Ex As Exception
+            Logger.Error(Ex, "渲染内置地图列表失败")
+        End Try
+    End Sub
+
+    Private Function CreateMapCatalogRow(Item As MapCatalogItem) As MyResourceItem
+        Dim Row As New MyResourceItem With {
+            .Title = Item.Name,
+            .SubTitle = "v" & Item.Version,
+            .Description = Item.Description,
+            .Tags = New List(Of String) From {Item.CategoryName},
+            .Height = 76,
+            .Margin = New Thickness(0, 0, 0, 2),
+            .SkipDefaultClick = True
+        }
+        Try
+            If Not String.IsNullOrWhiteSpace(Item.CoverUrl) Then Row.PathLogo.Source = Item.CoverUrl
+        Catch
+        End Try
+        Row.LabTitleRaw.Margin = New Thickness(6, 0, 0, 0)
+        Row.LabDownload.Text = "前往"
+        Row.LabTime.Text = ""
+        Row.LabSource.Text = "苦力怕论坛"
+        Row.LabFavorite.Visibility = Visibility.Collapsed
+        Dim CurItem As MapCatalogItem = Item
+        AddHandler Row.Click, Sub(Sender2, E2)
+                                 Try
+                                     Dim Frm As New FrmMapPreview(CurItem.Name, CurItem.CoverUrl,
+                                         CurItem.Description & "（支持 Java 版 " & CurItem.Version & "）",
+                                         CurItem.DownloadUrl, "map", True, Sub() OpenPclUrl(CurItem.DownloadUrl))
+                                     If FrmMain IsNot Nothing Then Frm.Owner = FrmMain
+                                     Frm.ShowDialog()
+                                 Catch ex As Exception
+                                     Logger.Warn(ex, "打开地图预览失败，直接打开发布页")
+                                     OpenPclUrl(CurItem.DownloadUrl)
+                                 End Try
+                             End Sub
+        Return Row
+    End Function
 
 
     Private Function PclTypeKey() As String

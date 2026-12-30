@@ -1,4 +1,4 @@
-Imports Microsoft.Win32
+﻿Imports Microsoft.Win32
 Imports Newtonsoft.Json.Linq
 Imports System.Windows.Media.Imaging
 
@@ -333,16 +333,31 @@ Public Class PageOtherSkin
 
     Private Sub ViewSkin_MouseMove(sender As Object, e As MouseEventArgs) Handles ViewSkin.MouseMove
         If Not SkinDragging Then Return
+        If e.LeftButton <> MouseButtonState.Pressed Then
+            EndSkinDrag()
+            Return
+        End If
         Dim NowX As Double = e.GetPosition(ViewSkin).X
         Dim NowY As Double = e.GetPosition(ViewSkin).Y
         ModSkinPreview.RotateBy(NowX - SkinDragX, NowY - SkinDragY)
         SkinDragX = NowX
         SkinDragY = NowY
+        e.Handled = True
     End Sub
 
     Private Sub ViewSkin_MouseLeftButtonUp(sender As Object, e As MouseButtonEventArgs) Handles ViewSkin.MouseLeftButtonUp
+        If Not SkinDragging Then Return
+        EndSkinDrag()
+        e.Handled = True
+    End Sub
+
+    Private Sub ViewSkin_LostMouseCapture(sender As Object, e As MouseEventArgs) Handles ViewSkin.LostMouseCapture
         SkinDragging = False
-        ViewSkin.ReleaseMouseCapture()
+    End Sub
+
+    Private Sub EndSkinDrag()
+        SkinDragging = False
+        If ViewSkin.IsMouseCaptured Then ViewSkin.ReleaseMouseCapture()
     End Sub
 
     Private Sub ShowPreview(Skin As ModSkinLibrary.SkinFile)

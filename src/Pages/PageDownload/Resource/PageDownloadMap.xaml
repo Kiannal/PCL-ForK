@@ -6,13 +6,13 @@
     PanScroll="Content">
     <local:PageResource x:Name="Content" PageType="Map" ForcePclOnly="True" TypeName="地图" TypeNameSpaced=" 地图 ">
         <local:MyComboBoxItem Content="全部" Tag="" IsSelected="True" />
-        <local:MyComboBoxItem Content="冒险地图" Tag="4471/adventure" />
-        <local:MyComboBoxItem Content="建筑地图" Tag="4472/" Margin="15,0,0,0" />
-        <local:MyComboBoxItem Content="跑酷地图" Tag="4473/" Margin="15,0,0,0" />
-        <local:MyComboBoxItem Content="解谜地图" Tag="4474/" Margin="15,0,0,0" />
-        <local:MyComboBoxItem Content="生存地图" Tag="4475/" />
-        <local:MyComboBoxItem Content="小游戏" Tag="4476/" Margin="15,0,0,0" />
-        <local:MyComboBoxItem Content="恐怖地图" Tag="4477/" Margin="15,0,0,0" />
-        <local:MyComboBoxItem Content="空岛生存" Tag="4478/" Margin="15,0,0,0" />
+        <local:MyComboBoxItem Content="冒险地图" Tag="adventure" />
+        <local:MyComboBoxItem Content="建筑地图" Tag="building" Margin="15,0,0,0" />
+        <local:MyComboBoxItem Content="跑酷地图" Tag="parkour" Margin="15,0,0,0" />
+        <local:MyComboBoxItem Content="解谜地图" Tag="puzzle" Margin="15,0,0,0" />
+        <local:MyComboBoxItem Content="生存地图" Tag="survival" />
+        <local:MyComboBoxItem Content="小游戏" Tag="minigame" Margin="15,0,0,0" />
+        <local:MyComboBoxItem Content="恐怖地图" Tag="horror" Margin="15,0,0,0" />
+        <local:MyComboBoxItem Content="空岛生存" Tag="skyblock" Margin="15,0,0,0" />
     </local:PageResource>
 </local:MyPageRight>

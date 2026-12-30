@@ -1,4 +1,4 @@
-Public Module ModDownload
+﻿Public Module ModDownload
 
 #Region "DlClient* | Minecraft 客户端"
 
@@ -31,7 +31,7 @@ Public Module ModDownload
         Catch
         End Try
         If VerId.Length = 0 Then VerId = Instance.Name
-        Dim Mirrored As String = "https://pcl-update.cn-nb2.rains3.com/mc/client/" & VerId & ".jar"
+        Dim Mirrored As String = "https://bmclapi2.bangbang93.com/version/" & VerId & "/client"
         Dim Urls As New List(Of String) From {Mirrored}
         Urls.AddRange(DlSourceLauncherOrMetaGet(JarUrl))
         Return New NetFile(Urls, Instance.PathVersion & Instance.Name & ".jar", Checker)
@@ -54,7 +54,7 @@ Public Module ModDownload
         If IndexUrl = "" Then
             Return Nothing
         Else
-            Dim Urls As New List(Of String) From {"https://pcl-update.cn-nb2.rains3.com/mc/assets/indexes/" & IndexInfo("id").ToString & ".json"}
+            Dim Urls As New List(Of String) From {IndexUrl}
             Urls.AddRange(DlSourceLauncherOrMetaGet(IndexUrl))
             Return New NetFile(Urls, IndexAddress, New FileChecker With {.IsJson = True})
         End If
@@ -243,7 +243,7 @@ Public Module ModDownload
     Public DlClientListMojangLoader As New LoaderTask(Of String, DlClientListResult)("DlClientList Mojang", AddressOf DlClientListMojangMain)
     Private Sub DlClientListMojangMain(Loader As LoaderTask(Of String, DlClientListResult))
         Dim StartTime As Long = GetTimeMs()
-        Dim Json As JObject = NetRequestByClientRetry(MirrorVersionManifest, RequireJson:=True).DeserializeJson()
+        Dim Json As JObject = NetRequestByClientRetry(OfficialVersionManifest, RequireJson:=True).DeserializeJson()
         Try
             Dim Versions As JArray = Json("versions")
             If Versions.Count < 200 Then Throw New Exception("获取到的版本列表长度不足（" & Json.ToString & "）")
@@ -284,7 +284,7 @@ Public Module ModDownload
     ''' </summary>
     Public DlClientListBmclapiLoader As New LoaderTask(Of String, DlClientListResult)("DlClientList Bmclapi", AddressOf DlClientListBmclapiMain)
     Private Sub DlClientListBmclapiMain(Loader As LoaderTask(Of String, DlClientListResult))
-        Dim Json As JObject = NetRequestByClientRetry(MirrorVersionManifest, RequireJson:=True).DeserializeJson()
+        Dim Json As JObject = NetRequestByClientRetry(BmclapiVersionManifest, RequireJson:=True).DeserializeJson()
         Try
             Dim Versions As JArray = Json("versions")
             If Versions.Count < 200 Then Throw New Exception("获取到的版本列表长度不足（" & Json.ToString & "）")
@@ -307,10 +307,8 @@ Public Module ModDownload
     ''' <summary>
     ''' 获取某个版本的 Json 下载地址，若失败则返回 Nothing。必须在工作线程执行。
     ''' </summary>
-        ''' <summary>
-    ''' 自建镜像上的版本清单，官方源在国内要 3 秒以上。带 15 分钟本地缓存。
-    ''' </summary>
-    Private ReadOnly MirrorVersionManifest As String = "https://pcl-update.cn-nb2.rains3.com/mc/version_manifest.json"
+    Private Const OfficialVersionManifest As String = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
+    Private Const BmclapiVersionManifest As String = "https://bmclapi2.bangbang93.com/mc/game/version_manifest_v2.json"
 
 Public Function DlClientListGet(Id As String)
         Try
@@ -1365,19 +1363,17 @@ Public Function DlClientListGet(Id As String)
     ''' </summary>
     Public Function DlSourceAssetsGet(Original As String) As IEnumerable(Of String)
         Original = Original.Replace("http://resources.download.minecraft.net", "https://resources.download.minecraft.net")
-        '对象存储放第一位：它是直连 10MB/s，中转脚本只有 1.2MB/s
-        Dim Mirrored As String = Nothing
+        '按用户的下载源设置决定官方源与镜像源的顺序，避免镜像源异常时在启动阶段长时间等待
+        Dim MirrorUrls As New List(Of String)
         Const AssetHost As String = "resources.download.minecraft.net/"
         Dim Idx As Integer = Original.IndexOf(AssetHost, StringComparison.OrdinalIgnoreCase)
         If Idx >= 0 Then
-            Mirrored = "https://pcl-update.cn-nb2.rains3.com/mc/assets/objects/" & Original.Substring(Idx + AssetHost.Length)
+            MirrorUrls.Add("https://bmclapi2.bangbang93.com/assets/objects/" & Original.Substring(Idx + AssetHost.Length))
         End If
-        Dim Result As New List(Of String) From {Original}
-        If Mirrored IsNot Nothing Then Result.Insert(0, Mirrored)
-        Result.Add(Original.Replace("https://resources.download.minecraft.net", "https://bmclapi.bangbang93.com/assets").
+        MirrorUrls.Add(Original.Replace("https://resources.download.minecraft.net", "https://bmclapi.bangbang93.com/assets").
             Replace("https://piston-data.mojang.com", "https://bmclapi.bangbang93.com/assets").
             Replace("https://piston-meta.mojang.com", "https://bmclapi.bangbang93.com/assets"))
-        Return Result
+        Return DlSourceOrder({Original}, MirrorUrls.Distinct())
     End Function
     ''' <summary>
     ''' 下载 Libraries 文件。
@@ -1416,12 +1412,11 @@ Public Function DlClientListGet(Id As String)
 
     'Mod 下载源
     ''' <summary>
-''' 把资源文件地址换成自建中转，未支持的域名原样返回。
+''' 把资源文件地址换成 MCIM 镜像，未支持的域名原样返回。
 ''' </summary>
 Public Function DlSourceRelay(Original As String) As String
     If String.IsNullOrWhiteSpace(Original) Then Return ""
-    If Not (Original.ContainsIgnoreCase("cdn.modrinth.com/") OrElse Original.ContainsIgnoreCase("forgecdn.net/") OrElse Original.ContainsIgnoreCase("github.com/") OrElse Original.ContainsIgnoreCase("githubusercontent.com/")) Then Return Original
-    Return "http://189.105.65.219:8899/fileget.php?u=" & Uri.EscapeDataString(Original)
+    Return DlSourceModGet(Original)
 End Function
 
 Public Function DlSourceModGet(Original As String) As String

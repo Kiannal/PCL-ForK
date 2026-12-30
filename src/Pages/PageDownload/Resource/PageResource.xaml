@@ -25,7 +25,7 @@
                     </Grid.RowDefinitions>
                     <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left" Text="名称" Margin="0,0,18,0" />
                     <local:MyTextBox x:Name="TextSearchName" Grid.Column="1" Grid.ColumnSpan="2" />
-                    <TextBlock VerticalAlignment="Center" Grid.Column="4" HorizontalAlignment="Left" Text="来源" Margin="0,0,18,0" />
+                    <TextBlock x:Name="LabSearchSource" VerticalAlignment="Center" Grid.Column="4" HorizontalAlignment="Left" Text="来源" Margin="0,0,18,0" />
                     <local:MyComboBox x:Name="ComboSearchSource" Grid.Column="5">
                         <local:MyComboBoxItem Content="全部" Tag="3" IsSelected="True" />
                         <local:MyComboBoxItem Content="CurseForge" Tag="1" />
@@ -33,7 +33,7 @@
 
 <local:MyComboBoxItem Content="PCL-ForK" Tag="4" />
                     </local:MyComboBox>
-                    <TextBlock VerticalAlignment="Center" Grid.Row="2" HorizontalAlignment="Left" Text="版本" Margin="0,0,18,0" />
+                    <TextBlock x:Name="LabSearchVersion" VerticalAlignment="Center" Grid.Row="2" HorizontalAlignment="Left" Text="版本" Margin="0,0,18,0" />
                     <local:MyComboBox x:Name="TextSearchVersion" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" IsEditable="True" IsTextSearchEnabled="False">
                         <local:MyComboBoxItem Content="全部 (也可自行输入)" IsSelected="True" />
                         <local:MyComboBoxItem Content="26.2" />
@@ -73,7 +73,7 @@
                     <local:MyButton x:Name="BtnFavoriteView" Text="收藏夹" MinWidth="140" Padding="13,0" Margin="0,0,20,0" Grid.Column="2" />
                     <local:MyButton x:Name="BtnSearchInstallModPack" Text="安装已有整合包" MinWidth="140" Padding="13,0" Margin="0,0,20,0" Grid.Column="3"
                                     ToolTip="在当前选择的 Minecraft 文件夹下安装整合包" />
-                    <TextBlock Grid.Column="4" Text="排序" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock x:Name="LabSearchSort" Grid.Column="4" Text="排序" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <local:MyComboBox x:Name="ComboSearchSort" Grid.Column="5" Height="28" Width="130">
                         <local:MyComboBoxItem Content="综合排序" Tag="0" IsSelected="True" />
                         <local:MyComboBoxItem Content="下载量" Tag="1" />
@@ -87,7 +87,7 @@
         </local:MyCard>
 <local:MyCard Title="PCL-ForK 上传区" Margin="0,0,0,10" x:Name="PanPclUploads" Visibility="Collapsed">
 <StackPanel Margin="22,44,22,15">
-<TextBlock Text="以下资源由 PCL-ForK 用户上传，来源标记为 PCL-ForK。" FontSize="12" Opacity="0.6" TextWrapping="Wrap" Margin="0,0,0,10" />
+<TextBlock x:Name="LabPclUploadsDesc" Text="以下资源由 PCL-ForK 用户上传，来源标记为 PCL-ForK。" FontSize="12" Opacity="0.6" TextWrapping="Wrap" Margin="0,0,0,10" />
     <StackPanel x:Name="PanPclList" />
 </StackPanel>
 </local:MyCard>

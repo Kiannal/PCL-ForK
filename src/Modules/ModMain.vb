@@ -387,10 +387,16 @@ Public Function MyMsgBox(Caption As String, Optional Title As String = "提示",
 
     '联机页面声明
     Public FrmLinkMain As PageLinkMain
+    Public FrmLinkLeft As PageLinkLeft
+
+    '衣橱页面声明
+    Public FrmWardrobe As PageWardrobe
+    Public FrmWardrobeLeft As PageWardrobeLeft
 
     '下载页面声明
     Public FrmDownloadLeft As PageDownloadLeft
 Public FrmDownloadUpload As PageDownloadUpload
+    Public FrmDownloadBedrock As PageDownloadBedrock
     Public FrmDownloadInstall As PageDownloadInstall
     Public FrmDownloadMod As PageDownloadMod
     Public FrmDownloadPack As PageDownloadPack
@@ -414,9 +420,7 @@ Public FrmDownloadUpload As PageDownloadUpload
     Public FrmOtherLitematic As PageOtherLitematic
     Public FrmOtherModdev As PageOtherModdev
     Public FrmOtherAI As PageOtherAI
-    Public FrmOtherChat As PageOtherChat
     Public FrmOtherStats As PageOtherStats
-    Public FrmOtherServers As PageOtherServers
     Public FrmOtherSkin As PageOtherSkin
     Public FrmOtherLitematic3D As PageOtherLitematic3D
             
@@ -439,9 +443,8 @@ Public FrmDownloadUpload As PageDownloadUpload
     Public FrmInstanceExport As PageInstanceExport
     Public FrmInstanceFile As PageInstanceFile
     Public FrmInstanceConfig As PageInstanceConfig
-        Public FrmInstanceShare As PageInstanceShare
-    Public FrmInstanceServer As PageInstanceServer
     Public FrmInstanceTranslate As PageInstanceTranslate
+    Public FrmInstanceSeed As PageInstanceSeed
     Public FrmDownloadModify As PageDownloadModify
 Public FrmExperiment As PageExperiment
 Public FrmExperimentLeft As PageExperimentLeft
@@ -1239,13 +1242,6 @@ NextFile:
         End Try
     End Sub
 
-    Public Sub ChatPoll()
-        Try
-            PclLastChat = PclGet(PclUrl("@@CHAT@@"))
-        Catch
-        End Try
-    End Sub
-
 
 
 
@@ -1315,7 +1311,6 @@ NextFile:
     End Function
 
     Public PclLastUpdate As String = ""
-    Public PclLastChat As String = ""
 
 
     Public Function PclUrl(Cipher As String) As String
@@ -1390,8 +1385,6 @@ NextFile:
                 Return "工具页"
             Case "experiment"
                 Return "实验页"
-            Case "chat"
-                Return "聊天室"
             Case Else
                 Return Key
         End Select

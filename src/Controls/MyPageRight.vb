@@ -170,7 +170,13 @@ Public Class MyPageRight
     ''' 需要切换到当前页面，并且原本的 Loaded 事件已执行完成。
     ''' 需要根据加载器状态，从 Empty 切换到 ContentEnter、LoaderWait、LoaderEnter。
     ''' </summary>
-    Public Sub PageOnEnter()
+    Private NextEnterOffsetX As Double = 0
+    Private NextEnterOffsetY As Double = 14
+    Private NextEnterScale As Double = 0.985
+    Public Sub PageOnEnter(Optional OffsetX As Double = 0, Optional OffsetY As Double = 14, Optional StartScale As Double = 0.985)
+        NextEnterOffsetX = OffsetX
+        NextEnterOffsetY = OffsetY
+        NextEnterScale = StartScale
         Logger.Trace("已触发 PageOnEnter")
         RaiseEvent PageEnter()
         Select Case PageState
@@ -390,78 +396,70 @@ Public Class MyPageRight
 
     '逐个进入动画
     Public Sub TriggerEnterAnimation(ParamArray Elements As FrameworkElement())
-        Dim RealElements = Elements.Where(Function(e) e IsNot Nothing)
+        Dim RealElements = Elements.Where(Function(e) e IsNot Nothing).ToArray()
+        Dim AniList As New List(Of AniData)
+        Dim OffX As Double = NextEnterOffsetX, OffY As Double = NextEnterOffsetY, StartScale As Double = NextEnterScale
+        NextEnterOffsetX = 0 : NextEnterOffsetY = 14 : NextEnterScale = 0.985
         For Each Element In RealElements
             Element.Visibility = Visibility.Visible '页面均处于默认的隐藏状态
-        Next
-        Dim AniList As New List(Of AniData)
-        Dim Delay As Integer = 0
-        '控件较多时缩短逐项延迟，避免页面显现过慢
-        Dim AnimControlCount As Integer = RealElements.Sum(Function(Element) GetAllAnimControls(Element).Count)
-        Dim DelayStep As Integer = If(AnimControlCount > 24, 12, If(AnimControlCount > 12, 18, 25))
-        Dim MaxDelay As Integer = If(AnimControlCount > 24, 120, 180)
-        '基础动画
-        For Each Element In RealElements
+            '清理上一次逐项动画可能残留的隐藏状态
             For Each Control As FrameworkElement In GetAllAnimControls(Element, True)
-                '还原被隐藏的卡片的消失动画
                 Control.IsHitTestVisible = True
-                If Control.RenderTransform IsNot Nothing AndAlso TypeOf Control.RenderTransform Is TranslateTransform Then Control.RenderTransform = Nothing
+                Control.Opacity = 1
+                If TypeOf Control.RenderTransform Is TranslateTransform Then Control.RenderTransform = Nothing
             Next
-            For Each Control As FrameworkElement In GetAllAnimControls(Element)
-                If TypeOf Control Is MyExtraTextButton Then
-                    CType(Control, MyExtraTextButton).Show = True
-                Else
-                    Control.Opacity = 0
-                    Control.RenderTransform = New TranslateTransform(0, -16)
-                    AniList.Add(AaOpacity(Control, 1, 90, Delay, New AniEaseOutFluent(AniEasePower.Weak)))
-                    AniList.Add(AaTranslateY(Control, 5, 220, Delay, New AniEaseOutFluent))
-                    AniList.Add(AaTranslateY(Control, 11, 300, Delay, New AniEaseOutBack))
-                    Delay = Math.Min(Delay + DelayStep, MaxDelay)
-                End If
-            Next
+            '整页入场：淡入 + 轻微位移与缩放（由外向内收拢，避免文字逐项跳动）
+            Dim ScaleT As New ScaleTransform(StartScale, StartScale)
+            Dim TransT As New TranslateTransform(OffX, OffY)
+            Dim GroupT As New TransformGroup
+            GroupT.Children.Add(ScaleT)
+            GroupT.Children.Add(TransT)
+            Element.RenderTransformOrigin = New Point(0.5, 0.5)
+            Element.RenderTransform = GroupT
+            Element.Opacity = 0
+            AniList.Add(AaOpacity(Element, 1, 240, 0, New AniEaseOutFluent(AniEasePower.Weak)))
+            If StartScale <> 1 Then
+                AniList.Add(AaDouble(ScaleT, ScaleTransform.ScaleXProperty, 1 - StartScale, 320, 0, New AniEaseOutFluent(AniEasePower.Middle)))
+                AniList.Add(AaDouble(ScaleT, ScaleTransform.ScaleYProperty, 1 - StartScale, 320, 0, New AniEaseOutFluent(AniEasePower.Middle)))
+            End If
+            If OffX <> 0 Then AniList.Add(AaDouble(TransT, TranslateTransform.XProperty, -OffX, 340, 0, New AniEaseOutFluent(AniEasePower.Middle)))
+            If OffY <> 0 Then AniList.Add(AaDouble(TransT, TranslateTransform.YProperty, -OffY, 340, 0, New AniEaseOutFluent(AniEasePower.Middle)))
         Next
-        '滚动条动画
-        Dim Scroll As MyScrollBar = GetFirstScrollViewer(RealElements)
-        If Scroll IsNot Nothing Then
-            If TypeOf Scroll.RenderTransform IsNot TranslateTransform Then Scroll.RenderTransform = New TranslateTransform(10, 0)
-            AniList.Add(AaTranslateX(Scroll, -CType(Scroll.RenderTransform, TranslateTransform).X, 350, 0, New AniEaseOutFluent))
-        End If
         '结束
-        AniList.Add(AaCode(Sub() PageOnEnterAnimationFinished(),, True))
+        AniList.Add(AaCode(Sub() PageOnEnterAnimationFinished(), 0, True))
         AniStart(AniList, "PageRight PageChange " & PageUuid, True)
     End Sub
 
     '逐个退出动画
     Public Sub TriggerExitAnimation(ParamArray Elements As FrameworkElement())
-        Dim RealElements = Elements.Where(Function(e) e IsNot Nothing)
+        Dim RealElements = Elements.Where(Function(e) e IsNot Nothing).ToArray()
         Dim AniList As New List(Of AniData)
-        Dim Delay As Integer = 0
         For Each Element In RealElements
-            For Each Control As FrameworkElement In GetAllAnimControls(Element)
-                If TypeOf Control Is MyExtraTextButton Then
-                    CType(Control, MyExtraTextButton).Show = False
-                Else
-                    Control.IsHitTestVisible = False
-                    AniList.Add(AaOpacity(Control, -1, 70, Delay))
-                    AniList.Add(AaTranslateY(Control, -6, 70, Delay))
-                    Delay += 15
-                End If
+            For Each Control As FrameworkElement In GetAllAnimControls(Element, True)
+                Control.IsHitTestVisible = False
             Next
+            Dim ScaleT As New ScaleTransform(1, 1)
+            Dim TransT As New TranslateTransform(0, 0)
+            Dim GroupT As New TransformGroup
+            GroupT.Children.Add(ScaleT)
+            GroupT.Children.Add(TransT)
+            Element.RenderTransformOrigin = New Point(0.5, 0.5)
+            Element.RenderTransform = GroupT
+            AniList.Add(AaOpacity(Element, -Element.Opacity, 110, 0, New AniEaseInFluent(AniEasePower.Weak)))
+            AniList.Add(AaDouble(TransT, TranslateTransform.YProperty, -8, 120, 0, New AniEaseInFluent(AniEasePower.Weak)))
+            AniList.Add(AaDouble(ScaleT, ScaleTransform.ScaleXProperty, -0.012, 120, 0, New AniEaseInFluent(AniEasePower.Weak)))
+            AniList.Add(AaDouble(ScaleT, ScaleTransform.ScaleYProperty, -0.012, 120, 0, New AniEaseInFluent(AniEasePower.Weak)))
         Next
-        '滚动条动画
-        Dim Scroll As MyScrollBar = GetFirstScrollViewer(RealElements)
-        If Scroll IsNot Nothing Then
-            If TypeOf Scroll.RenderTransform IsNot TranslateTransform Then Scroll.RenderTransform = New TranslateTransform
-            AniList.Add(AaTranslateX(Scroll, 10 - CType(Scroll.RenderTransform, TranslateTransform).X, 90, 0, New AniEaseInFluent))
-        End If
         '结束
         AniList.Add(AaCode(
         Sub()
             For Each Element In RealElements
                 Element.Visibility = Visibility.Collapsed
+                Element.RenderTransform = Nothing
+                Element.Opacity = 1
             Next
             PageOnExitAnimationFinished()
-        End Sub,, True))
+        End Sub, 0, True))
         AniStart(AniList, "PageRight PageChange " & PageUuid)
     End Sub
 

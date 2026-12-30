@@ -23,30 +23,13 @@
                 <Grid Margin="18,44,18,12">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="420" />
                     </Grid.RowDefinitions>
                     <DockPanel Margin="0,0,0,8">
                         <local:MyButton x:Name="BtnLibFold" DockPanel.Dock="Right" Text="折叠" Height="26" Padding="12,0" />
-                        <TextBlock x:Name="LabLibStatus" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource ColorBrushGray3}" Text="正在加载在线投影库……" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="LabLibStatus" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource ColorBrushGray3}" Text="内置投影" TextTrimming="CharacterEllipsis" />
                     </DockPanel>
-                    <Grid x:Name="PanLibraryBody" Grid.Row="1">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <DockPanel Margin="0,0,0,8">
-                            <local:MyTextBox x:Name="TextLibSearch" Width="170" Height="30" HintText="搜索名称" Margin="0,0,8,0" />
-                            <local:MyComboBox x:Name="ComboLibSort" Width="104" Height="30" Margin="0,0,8,0">
-                                <local:MyComboBoxItem Content="按名称" Tag="name" IsSelected="True" />
-                                <local:MyComboBoxItem Content="按大小" Tag="size" />
-                                <local:MyComboBoxItem Content="按来源" Tag="repo" />
-                            </local:MyComboBox>
-                            <local:MyButton x:Name="BtnLibSearch" Text="搜索" Height="30" Padding="14,0" Margin="0,0,8,0" ColorType="Highlight" />
-                            <local:MyButton x:Name="BtnLibRefresh" Text="刷新" Width="70" Height="30" Padding="14,0" Margin="0,0,8,0" />
-                        </DockPanel>
-                    </Grid>
-                    <local:MyScrollViewer Grid.Row="2" x:Name="PanLibraryScroller" VerticalScrollBarVisibility="Auto"
+                    <local:MyScrollViewer Grid.Row="1" x:Name="PanLibraryScroller" VerticalScrollBarVisibility="Auto"
                                           HorizontalScrollBarVisibility="Disabled">
                         <StackPanel x:Name="PanLibrary" />
                     </local:MyScrollViewer>
